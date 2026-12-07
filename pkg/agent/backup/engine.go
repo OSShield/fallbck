@@ -214,8 +214,10 @@ func Run(ctx context.Context, opts Options) (*temporal.BackupExecutionResult, er
 		Archive: archive.Options{
 			Name: archiveName,
 			// Kernel filesystems (/proc, /sys, /dev, ...) are always left out; with
-			// one_file_system so are other mounts below the backup paths
-			Scan: scan.Options{Exclude: excludes, PxarExcludeFiles: true, Filter: mountFilter(readPaths, s.OneFileSystem)},
+			// one_file_system so are other mounts below the backup paths. Entries that
+			// can't be scanned are skipped with a warning similar to PBC behaviour,
+			// failing root dirs still stop the backup
+			Scan: scan.Options{Exclude: excludes, PxarExcludeFiles: true, SkipOnError: true, Filter: mountFilter(readPaths, s.OneFileSystem)},
 		},
 		Blobs:  opts.Blobs,
 		Ref:    ref,
