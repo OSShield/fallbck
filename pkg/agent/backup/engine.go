@@ -61,6 +61,9 @@ type Options struct {
 	// OnPhase is told what the engine is doing (opening the session, uploading an
 	// archive, finalizing); used for activity heartbeats and failure reporting
 	OnPhase func(phase string)
+	// OnDetail receives live counters for the current phase every few seconds
+	// (entries scanned; bytes processed, sent and the rate; entries skipped)
+	OnDetail func(detail string)
 	// CacheDir enables metadata change detection for v2 archives: the metadata
 	// stream of every upload is kept here and, when it matches the server's previous
 	// snapshot, files with unchanged metadata are not read again. Empty disables.
@@ -227,7 +230,7 @@ func Run(ctx context.Context, opts Options) (*temporal.BackupExecutionResult, er
 	if opts.Tree != nil {
 		gopts.Trees = []*scan.Node{opts.Tree}
 	}
-	result, err := runBackup(ctx, gopts, names, cacheDir, opts.OnPhase)
+	result, err := runBackup(ctx, gopts, names, cacheDir, opts.OnPhase, opts.OnDetail)
 	if err != nil {
 		return nil, err
 	}

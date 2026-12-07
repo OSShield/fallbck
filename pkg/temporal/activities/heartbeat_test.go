@@ -37,3 +37,16 @@ func TestBackupFailureClassifiesSnapshotConflict(t *testing.T) {
 		t.Fatalf("ordinary failures must stay retryable: %v", err)
 	}
 }
+
+func TestPhaseTrackerDetail(t *testing.T) {
+	pt := newPhaseTracker()
+	pt.Set("uploading root.mpxar.didx")
+	pt.SetDetail("1.0 GiB processed, 0 B sent")
+	if got := pt.Current(); got != "uploading root.mpxar.didx: 1.0 GiB processed, 0 B sent (0s)" {
+		t.Fatalf("with detail: %q", got)
+	}
+	pt.Set("finalizing snapshot")
+	if got := pt.Current(); got != "finalizing snapshot (0s)" {
+		t.Fatalf("detail must clear on a new phase: %q", got)
+	}
+}
