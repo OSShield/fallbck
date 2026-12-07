@@ -94,6 +94,8 @@ func runBackup(ctx context.Context, opts gopbs.BackupOptions, names map[string]s
 			}
 		}
 	}
+	enableBackupPrivilege()
+	phase("scanning files")
 	for _, path := range opts.Paths {
 		// Follow a symlinked root: a Windows job reads its paths through links to
 		// Volume Shadow Copies, and a linked directory root means "back up the tree"
