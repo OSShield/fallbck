@@ -212,6 +212,11 @@ func Run(ctx context.Context, opts Options) (*temporal.BackupExecutionResult, er
 	// the tree are honoured as well, matching proxmox-backup-client.
 	// No gopbs OnProgress: setting it would cost a full extra metadata scan of the
 	// tree just for progress totals; liveness comes from the caller's phase heartbeats.
+	filter := mountFilter(readPaths, s.OneFileSystem)
+	if goruntime.GOOS == "windows" {
+		// mountFilter is nil here; a volume root loses its Windows system files instead
+		filter = windowsSystemFilter(paths, readPaths)
+	}
 	gopts := gopbs.BackupOptions{
 		Client: clientCfg,
 		Archive: archive.Options{
@@ -220,7 +225,7 @@ func Run(ctx context.Context, opts Options) (*temporal.BackupExecutionResult, er
 			// one_file_system so are other mounts below the backup paths. Entries that
 			// can't be scanned are skipped with a warning similar to PBC behaviour,
 			// failing root dirs still stop the backup
-			Scan: scan.Options{Exclude: excludes, PxarExcludeFiles: true, SkipOnError: true, Filter: mountFilter(readPaths, s.OneFileSystem)},
+			Scan: scan.Options{Exclude: excludes, PxarExcludeFiles: true, SkipOnError: true, Filter: filter},
 		},
 		Blobs:  opts.Blobs,
 		Ref:    ref,

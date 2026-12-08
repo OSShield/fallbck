@@ -5,7 +5,18 @@
 // platforms nothing is snapshotted.
 package vss
 
-import "context"
+import (
+	"context"
+	"log/slog"
+	"time"
+)
+
+// How long, and how often, a shadow copy is tried again while VSS reports that
+// another one is being made (by another backup program, or System Restore)
+const (
+	busyWait  = 5 * time.Minute
+	busyRetry = 10 * time.Second
+)
 
 // Snapshots holds the shadow copies of one backup run
 type Snapshots struct {
@@ -40,3 +51,22 @@ func (s *Snapshots) Release() {
 
 // Sweep removes shadow copies and links left behind by a crashed run
 func Sweep(linkDir string) { sweep(linkDir) }
+
+// retryWhileBusy calls create until it succeeds, fails for a reason other than busy,
+// or has been busy for wait. Windows asks for exactly this: "wait a few moments and
+// try again".
+func retryWhileBusy(ctx context.Context, wait, every time.Duration, busy func(error) bool, create func() (string, error)) (string, error) {
+	deadline := time.Now().Add(wait)
+	for {
+		id, err := create()
+		if err == nil || !busy(err) || time.Now().Add(every).After(deadline) {
+			return id, err
+		}
+		slog.Warn("VSS is busy with another shadow copy; trying again", "retry_in", every, "error", err)
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(every):
+		}
+	}
+}
