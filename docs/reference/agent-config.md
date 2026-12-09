@@ -23,7 +23,7 @@ Mostly written at enrollment.
 | `enrollment_key` | `FALLBCK_AGENT_ENROLLMENT_KEY` | Self-enroll on first start. |
 | `log_level` | `FALLBCK_AGENT_LOG_LEVEL` | `debug`, `info`, `warn` or `error`. `DEBUG=true` overrides it. |
 | `vss` | `FALLBCK_AGENT_VSS` | Windows only. Shadow copies, default `true`. |
-| `max_concurrent_activities` | `FALLBCK_AGENT_MAX_CONCURRENT_ACTIVITIES` | How many jobs, volume uploads and log or inventory requests run at once. Default `16`. More wait their turn (backups for up to 12 hours; *View logs* and *Refresh inventory* give up after 20 seconds, so keep some headroom). |
+| `max_concurrent_activities` | `FALLBCK_AGENT_MAX_CONCURRENT_ACTIVITIES` | How many jobs, volume uploads and log or inventory requests run at once. Default `16`. More wait their turn (backups for up to 12 hours, or 72 for filesystem, Microsoft 365, VCS and remote jobs; *View logs* and *Refresh inventory* give up after 20 seconds, so keep some headroom). |
 
 ## VCS jobs
 
