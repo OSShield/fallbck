@@ -8,10 +8,12 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/osshield/gopbs"
 	"github.com/osshield/gopbs/archive"
 	"github.com/osshield/gopbs/pbs"
+	"github.com/osshield/gopbs/scan"
 )
 
 // runBackup mirrors gopbs.Backup but names the archive roots itself: a single directory
@@ -19,9 +21,13 @@ import (
 // the names from ArchiveEntryNames (archive.AddDirectoryAs, gopbs >= 0.1.5). With a
 // cacheDir and format v2 it keeps a copy of the metadata stream and, when the copy
 // matches the server's previous snapshot, skips reading unchanged files.
-func runBackup(ctx context.Context, opts gopbs.BackupOptions, names map[string]string, cacheDir string, phase func(string)) (*gopbs.BackupResult, error) {
+func runBackup(ctx context.Context, opts gopbs.BackupOptions, names map[string]string, cacheDir string, phase, detail func(string)) (*gopbs.BackupResult, error) {
 	if phase == nil {
 		phase = func(string) {}
+	}
+	live := newLiveProgress()
+	if detail != nil {
+		defer live.report(ctx, 5*time.Second, detail)()
 	}
 	if opts.Format != gopbs.FormatV1 && opts.Format != gopbs.FormatV2 {
 		return nil, fmt.Errorf("unknown archive format %d", opts.Format)
@@ -43,10 +49,22 @@ func runBackup(ctx context.Context, opts gopbs.BackupOptions, names map[string]s
 	userWarn := archOpts.OnWarn
 	archOpts.OnWarn = func(w archive.Warning) {
 		result.Warnings = append(result.Warnings, w)
+		if w.Kind == archive.WarnSkipped {
+			live.skipped.Add(1)
+		}
 		if userWarn != nil {
 			userWarn(w)
 		}
 	}
+	if filter := archOpts.Scan.Filter; filter != nil {
+		archOpts.Scan.Filter = func(path, archivePath string, st scan.Stat) bool {
+			live.entries.Add(1)
+			return filter(path, archivePath, st)
+		}
+	} else {
+		archOpts.Scan.Filter = func(string, string, scan.Stat) bool { live.entries.Add(1); return true }
+	}
+
 	// Index names derive from the archive name alone (no scanning involved)
 	probe, err := archive.New(archOpts)
 	if err != nil {
@@ -60,6 +78,14 @@ func runBackup(ctx context.Context, opts gopbs.BackupOptions, names map[string]s
 	}
 
 	clientCfg := opts.Client
+	if userProgress := clientCfg.OnUploadProgress; userProgress != nil {
+		clientCfg.OnUploadProgress = func(name string, st pbs.UploadStats, done bool) {
+			live.upload(name, st, done)
+			userProgress(name, st, done)
+		}
+	} else {
+		clientCfg.OnUploadProgress = live.upload
+	}
 
 	client, err := pbs.NewClient(clientCfg)
 	if err != nil {

@@ -127,7 +127,7 @@ func (a *AgentActivities) ExecuteFilesystemBackup(ctx context.Context, session *
 	defer rt.stop()
 	pt, reportPh := rt.pt, rt.report
 
-	opts := backup.Options{Session: session, Workers: a.Workers, CacheDir: a.groupCacheDir(session), OnPhase: func(p string) { pt.Set(p); reportPh() }}
+	opts := backup.Options{Session: session, Workers: a.Workers, CacheDir: a.groupCacheDir(session), OnPhase: func(p string) { pt.Set(p); reportPh() }, OnDetail: pt.SetDetail}
 	if a.VSSDir != "" && vss.Supported() {
 		paths, err := db.ValidateLocalBackupPaths(session.BackupPaths)
 		if err != nil {
@@ -208,7 +208,8 @@ func (a *AgentActivities) ExecutePVEBackup(ctx context.Context, session *tempora
 		return backup.Run(ctx, tr.options(backup.Options{
 			Session: &s, Workers: a.Workers,
 			ArchiveName: pvespec.ArchiveName, Blobs: blobs, CacheDir: a.groupCacheDir(session),
-			OnPhase: func(p string) { pt.Set(p); reportPh() },
+			OnPhase:  func(p string) { pt.Set(p); reportPh() },
+			OnDetail: pt.SetDetail,
 		}))
 	}
 	result, err := pverun.Run(ctx, pverun.RunOptions{
@@ -263,7 +264,8 @@ func (a *AgentActivities) ExecuteDockerBackup(ctx context.Context, session *temp
 		return backup.Run(ctx, tr.options(backup.Options{
 			Session: &s, Workers: a.Workers, ReadPaths: readPaths,
 			ArchiveName: dockerspec.ArchiveName, Blobs: blobs, CacheDir: a.groupCacheDir(session),
-			OnPhase: func(p string) { pt.Set(p); reportPh() },
+			OnPhase:  func(p string) { pt.Set(p); reportPh() },
+			OnDetail: pt.SetDetail,
 		}))
 	}
 	result, err := dockerrun.Run(ctx, dockerrun.RunOptions{
@@ -337,6 +339,7 @@ func (a *AgentActivities) ExecuteM365Backup(ctx context.Context, session *tempor
 			Session: &us, Workers: a.Workers, Tree: tree, ArchiveName: unit.Archive, Blobs: blobs,
 			CacheDir: a.groupCacheDir(&us),
 			OnPhase:  func(p string) { pt.Set(unit.Name + ": " + p); reportPh() },
+			OnDetail: pt.SetDetail,
 		}))
 	}
 	result, err := m365run.Run(ctx, m365run.RunOptions{
@@ -408,6 +411,7 @@ func (a *AgentActivities) ExecuteVCSBackup(ctx context.Context, session *tempora
 			Session: &us, Workers: a.Workers, Tree: tree, ArchiveName: vcs.ArchiveName, Blobs: blobs,
 			CacheDir: a.groupCacheDir(&us),
 			OnPhase:  func(p string) { pt.Set(p); reportPh() },
+			OnDetail: pt.SetDetail,
 		}))
 	}
 	result, err := vcsrun.Run(ctx, vcsrun.RunOptions{
@@ -493,6 +497,7 @@ func (a *AgentActivities) ExecuteRemoteBackup(ctx context.Context, session *temp
 			Session: &us, Workers: a.Workers, Tree: tree, ArchiveName: remote.ArchiveName, Blobs: blobs,
 			CacheDir: a.groupCacheDir(&us),
 			OnPhase:  func(p string) { pt.Set(p); reportPh() },
+			OnDetail: pt.SetDetail,
 		}))
 	}
 	result, err := remoterun.Run(ctx, remoterun.RunOptions{

@@ -100,4 +100,12 @@ func TestExpiredBackupTicket(t *testing.T) {
 	if err == nil {
 		t.Fatal("Expected validation error on expired ticket, got nil")
 	}
+
+	// A long backup outlives its ticket: refresh and progress accept it within the grace
+	if got, err := tm.ValidateExpiredBackupTicket(ticket, time.Hour); err != nil || got.JobID != claims.JobID {
+		t.Fatalf("Expected expired ticket within grace to validate, got %v", err)
+	}
+	if _, err := tm.ValidateExpiredBackupTicket(ticket, 5*time.Minute); err == nil {
+		t.Fatal("Expected ticket expired beyond the grace to fail")
+	}
 }

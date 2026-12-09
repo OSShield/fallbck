@@ -97,13 +97,14 @@ func (tm *TokenManager) sign(claims jwt.Claims) (string, error) {
 }
 
 // parse verifies signature, algorithm, issuer, audience and time claims into claims
-func (tm *TokenManager) parse(tokenString, audience string, claims jwt.Claims) error {
-	token, err := jwt.ParseWithClaims(tokenString, claims,
-		func(token *jwt.Token) (interface{}, error) { return tm.secretKey, nil },
+func (tm *TokenManager) parse(tokenString, audience string, claims jwt.Claims, extra ...jwt.ParserOption) error {
+	opts := append([]jwt.ParserOption{
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithIssuer(Issuer),
 		jwt.WithAudience(audience),
-	)
+	}, extra...)
+	token, err := jwt.ParseWithClaims(tokenString, claims,
+		func(token *jwt.Token) (interface{}, error) { return tm.secretKey, nil }, opts...)
 	if err != nil {
 		return err
 	}
@@ -130,6 +131,18 @@ func (tm *TokenManager) CreateBackupTicket(claims BackupTicketClaims, ttl time.D
 func (tm *TokenManager) ValidateBackupTicket(ticketString string) (*BackupTicketClaims, error) {
 	claims := &BackupTicketClaims{}
 	if err := tm.parse(ticketString, AudienceBackupTicket, claims); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidTicket, err)
+	}
+	return claims, nil
+}
+
+// ValidateExpiredBackupTicket is ValidateBackupTicket that also accepts a ticket which
+// expired at most 1 grace period ago. Only for calls that cannot widen what the ticket grants:
+// refreshing it for a retry, and live progress on a run that is still active. A backup
+// can outlast its ticket; the tunnel itself is only checked when it is opened.
+func (tm *TokenManager) ValidateExpiredBackupTicket(ticketString string, grace time.Duration) (*BackupTicketClaims, error) {
+	claims := &BackupTicketClaims{}
+	if err := tm.parse(ticketString, AudienceBackupTicket, claims, jwt.WithLeeway(grace)); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalidTicket, err)
 	}
 	return claims, nil

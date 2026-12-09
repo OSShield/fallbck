@@ -27,9 +27,10 @@ const ErrTypeBackupFailed = "backup_failed"
 
 // phaseTracker remembers what the activity is doing so heartbeats and failures can say
 type phaseTracker struct {
-	mu    sync.Mutex
-	phase string
-	since time.Time
+	mu     sync.Mutex
+	phase  string
+	detail string // live counters for the phase; cleared when the phase changes
+	since  time.Time
 }
 
 func newPhaseTracker() *phaseTracker {
@@ -41,14 +42,25 @@ func (p *phaseTracker) Set(phase string) {
 	defer p.mu.Unlock()
 	if phase != p.phase {
 		p.phase = phase
+		p.detail = ""
 		p.since = time.Now()
 	}
+}
+
+// SetDetail records live counters for the current phase without restarting its clock
+func (p *phaseTracker) SetDetail(detail string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.detail = detail
 }
 
 // Current returns the phase annotated with how long it has been running
 func (p *phaseTracker) Current() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.detail != "" {
+		return fmt.Sprintf("%s: %s (%s)", p.phase, p.detail, time.Since(p.since).Round(time.Second))
+	}
 	return fmt.Sprintf("%s (%s)", p.phase, time.Since(p.since).Round(time.Second))
 }
 

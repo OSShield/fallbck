@@ -34,7 +34,7 @@ func (s *ServerAPI) HandleRunProgress(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusBadRequest, "backup ticket header required")
 		return
 	}
-	claims, err := s.TokenManager.ValidateBackupTicket(ticket)
+	claims, err := s.TokenManager.ValidateExpiredBackupTicket(ticket, maxTicketLifetime)
 	if err != nil {
 		s.writeError(w, http.StatusUnauthorized, "invalid or expired backup ticket")
 		return

@@ -4,6 +4,7 @@ package vss
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -14,6 +15,13 @@ import (
 )
 
 const supported = true
+
+// isBusy reports Win32_ShadowCopy.Create's "another shadow copy operation is already
+// in progress" (return value 9)
+func isBusy(err error) bool {
+	var ce govss.CreateError
+	return errors.As(err, &ce) && ce == 9
+}
 
 // take creates one shadow copy per volume (drive letter or mount point root)
 func take(ctx context.Context, linkDir string, paths []string) ([]string, *Snapshots, error) {
@@ -42,7 +50,7 @@ func take(ctx context.Context, linkDir string, paths []string) ([]string, *Snaps
 		vol = strings.ToUpper(vol)
 		link, ok := links[vol]
 		if !ok {
-			id, err := govss.Create(vol + `\`)
+			id, err := retryWhileBusy(ctx, busyWait, busyRetry, isBusy, func() (string, error) { return govss.Create(vol + `\`) })
 			if err != nil {
 				s.Release()
 				return nil, nil, fmt.Errorf("vss: creating shadow copy of %s: %w", vol, err)

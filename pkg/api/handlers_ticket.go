@@ -38,7 +38,7 @@ func freshBackupTime(previous int64) int64 {
 // than the group's latest snapshot, so an attempt that finalised its snapshot but failed
 // afterwards would otherwise make every retry fail with "backup timestamp is older than
 // last backup". The agent authenticates with its bearer token and presents the current
-// (still valid) ticket; every other claim is carried over unchanged.
+// ticket, which may have expired during a long run (maxTicketLifetime bounds that);
 func (s *ServerAPI) HandleRefreshTicket(w http.ResponseWriter, r *http.Request) {
 	agent := auth.AgentFrom(r.Context())
 	if agent == nil {
@@ -50,7 +50,7 @@ func (s *ServerAPI) HandleRefreshTicket(w http.ResponseWriter, r *http.Request) 
 		s.writeError(w, http.StatusBadRequest, "backup ticket header required")
 		return
 	}
-	claims, err := s.TokenManager.ValidateBackupTicket(ticket)
+	claims, err := s.TokenManager.ValidateExpiredBackupTicket(ticket, maxTicketLifetime)
 	if err != nil {
 		s.writeError(w, http.StatusUnauthorized, "invalid or expired backup ticket")
 		return
