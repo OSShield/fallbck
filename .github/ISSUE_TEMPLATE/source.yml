@@ -1,0 +1,26 @@
+name: Backup Source
+description: I'd like to be able to back up ...
+labels: [ enhancement ]
+body:
+  - type: textarea
+    id: target
+    attributes:
+      label: Target
+      description: What are you wanting to back up? Feel free to provide some background as well if you want
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      description: The type of source that you are wanting to add (if you know, otherwise choose "Not sure")
+      options:
+        - Rclone Source (a remote that is already in rclone but not enabled in fallbck)
+        - Program (A piece of software installed on a system where a fallbck agent can already run)
+        - Operating System (A new OS that you want to run the agent on that doesn't work today)
+        - Cloud Service (A cloud service, e.g. Google Workspace, Shopify)
+        - Hardware (Physical device, e.g. NAS)
+        - Not sure
+      default: 4 # Not sure
+    validations:
+      required: false
