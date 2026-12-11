@@ -1,0 +1,16 @@
+name: Question
+description: How to set something up, or whether something is supported
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What you want to know, and what you've tried or read so far.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Server and agent version, if it matters.

@@ -1,0 +1,59 @@
+name: Bug report
+description: A failure, bug, incomplete feature or something going wrong
+labels: [ bug ]
+body:
+  - type: markdown
+    attributes:
+      value: Security problems don't go here. See SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: A short description of what happened ("I did this, this happened, this failed, this should have happened")
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Server or Web UI
+        - Agent (Linux)
+        - Agent (Windows)
+        - Agent (Kubernetes)
+        - Agent (macOS)
+        - Installer or updater
+        - Documentation
+        - Sources
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: job
+    attributes:
+      label: Job type
+      description: Leave empty if it isn't about a backup job.
+      options:
+        - Filesystem
+        - Database
+        - Proxmox VE
+        - Docker
+        - Kubernetes
+        - Microsoft 365
+        - VCS
+        - Remote (rclone)
+        - Other
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Server and agent version, and the OS of the affected host (if applicable)
+      placeholder: server v1.0.0, agent v1.0.0, Windows Server 2022
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The error log(s) from the run page or the agent log. Be careful to remove any identifying details like hostnames, tokens, keys, etc.
+      render: text

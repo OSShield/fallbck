@@ -64,6 +64,12 @@ func BackupJobWorkflow(ctx workflow.Context, jobID uuid.UUID) (*fbtemporal.Backu
 		},
 	}
 	agentCtx := workflow.WithActivityOptions(ctx, agentActivityOpts)
+	// A first run reads or downloads everything (a whole volume, a tenant, every
+	// repository); give those job types days, not hours (liveness is the heartbeat)
+	longOpts := agentActivityOpts
+	longOpts.StartToCloseTimeout = 48 * time.Hour
+	longOpts.ScheduleToCloseTimeout = 72 * time.Hour
+	longCtx := workflow.WithActivityOptions(ctx, longOpts)
 
 	var execResult fbtemporal.BackupExecutionResult
 
@@ -77,29 +83,11 @@ func BackupJobWorkflow(ctx workflow.Context, jobID uuid.UUID) (*fbtemporal.Backu
 	case db.JobTypeDocker:
 		execErr = workflow.ExecuteActivity(agentCtx, agentActs.ExecuteDockerBackup, &session).Get(agentCtx, &execResult)
 	case db.JobTypeM365:
-		// A tenant's first run downloads everything and writes one snapshot per
-		// user, site and team; give it days, not hours (liveness is the heartbeat)
-		m365Opts := agentActivityOpts
-		m365Opts.StartToCloseTimeout = 48 * time.Hour
-		m365Opts.ScheduleToCloseTimeout = 72 * time.Hour
-		m365Ctx := workflow.WithActivityOptions(ctx, m365Opts)
-		execErr = workflow.ExecuteActivity(m365Ctx, agentActs.ExecuteM365Backup, &session).Get(m365Ctx, &execResult)
+		execErr = workflow.ExecuteActivity(longCtx, agentActs.ExecuteM365Backup, &session).Get(longCtx, &execResult)
 	case db.JobTypeVCS:
-		// A job's first run clones every repository; give it the same room as a
-		// Microsoft 365 tenant (liveness is the heartbeat)
-		vcsOpts := agentActivityOpts
-		vcsOpts.StartToCloseTimeout = 48 * time.Hour
-		vcsOpts.ScheduleToCloseTimeout = 72 * time.Hour
-		vcsCtx := workflow.WithActivityOptions(ctx, vcsOpts)
-		execErr = workflow.ExecuteActivity(vcsCtx, agentActs.ExecuteVCSBackup, &session).Get(vcsCtx, &execResult)
+		execErr = workflow.ExecuteActivity(longCtx, agentActs.ExecuteVCSBackup, &session).Get(longCtx, &execResult)
 	case db.JobTypeRemote:
-		// A first run downloads everything; give it the same room as a Microsoft 365
-		// tenant (liveness is the heartbeat)
-		remoteOpts := agentActivityOpts
-		remoteOpts.StartToCloseTimeout = 48 * time.Hour
-		remoteOpts.ScheduleToCloseTimeout = 72 * time.Hour
-		remoteCtx := workflow.WithActivityOptions(ctx, remoteOpts)
-		execErr = workflow.ExecuteActivity(remoteCtx, agentActs.ExecuteRemoteBackup, &session).Get(remoteCtx, &execResult)
+		execErr = workflow.ExecuteActivity(longCtx, agentActs.ExecuteRemoteBackup, &session).Get(longCtx, &execResult)
 	case db.JobTypeDatabase:
 		if session.AgentType == db.AgentTypeKubernetes {
 			// A kubernetes agent dumps the database from a pod inside the cluster
@@ -108,7 +96,7 @@ func BackupJobWorkflow(ctx workflow.Context, jobID uuid.UUID) (*fbtemporal.Backu
 			execErr = workflow.ExecuteActivity(agentCtx, dbAgentActs.ExecuteDatabaseBackup, &session).Get(agentCtx, &execResult)
 		}
 	default:
-		execErr = workflow.ExecuteActivity(agentCtx, agentActs.ExecuteFilesystemBackup, &session).Get(agentCtx, &execResult)
+		execErr = workflow.ExecuteActivity(longCtx, agentActs.ExecuteFilesystemBackup, &session).Get(longCtx, &execResult)
 	}
 	switch {
 	case execErr == nil:
