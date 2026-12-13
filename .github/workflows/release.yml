@@ -100,7 +100,7 @@ jobs:
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.AgentVersion=${GITHUB_REF#refs/tags/v}" -o dist/fallbck-agent.exe ./cmd/fallbck-agent
 
       - name: Sign executable
-        uses: ossign/ossign@1ec58569613dc1daa0dd0aabd96d60c382cefa6d # main 2026-10
+        uses: ossign/ossign@e5240b33fe7a7aa5c2634356cf2baf0f86208f68 # main 2026-10
         with:
           trustedSigning: true
           trustedSigningKey: evcode
@@ -117,10 +117,12 @@ jobs:
           "$WIXDIR/light.exe" -nologo -ext WixUtilExtension -ext WixUIExtension -o dist/fallbck-agent_Windows_x86_64.msi dist/fallbck-agent.wixobj
 
       - name: Sign MSI
-        uses: ossign/ossign@1ec58569613dc1daa0dd0aabd96d60c382cefa6d # main 2026-10
+        uses: ossign/ossign@e5240b33fe7a7aa5c2634356cf2baf0f86208f68 # main 2026-10
         with:
           trustedSigning: true
           trustedSigningKey: evcode
+          trustedSigningTimestamper: http://timestamp.digicert.com
+          trustedSigningMsTimestamper: http://timestamp.digicert.com
           inputFile: dist/fallbck-agent_Windows_x86_64.msi
           fileType: msi
 
