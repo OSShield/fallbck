@@ -104,6 +104,8 @@ jobs:
         with:
           trustedSigning: true
           trustedSigningKey: evcode
+          trustedSigningTimestamper: http://timestamp.digicert.com
+          trustedSigningMsTimestamper: http://timestamp.digicert.com
           inputFile: dist/fallbck-agent.exe
 
       - name: Build MSI (WiX)
