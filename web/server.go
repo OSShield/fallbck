@@ -104,7 +104,7 @@ func (u *UIHandler) RegisterRoutes(r chi.Router) {
 		r.With(auth.RequireAny).Get("/dashboard", u.HandleDashboard)
 		r.With(need(auth.PermAgentsRead)).Get("/agents", u.HandleAgents)
 		r.With(need(auth.PermAgentsRead)).Get("/agents/{id}", u.HandleAgentDetail)
-		r.With(need(auth.PermAgentsEnroll)).Get("/onboarding", u.HandleOnboarding)
+		r.With(auth.RequireAnyPerm(auth.PermAgentsEnroll, auth.PermJobsWrite)).Get("/onboarding", u.HandleOnboarding)
 		r.With(need(auth.PermTargetsRead)).Get("/targets", u.HandleTargets)
 		r.With(need(auth.PermTenantsRead)).Get("/tenants", u.HandleTenants)
 		r.With(need(auth.PermConnectionsRead)).Get("/vcs", u.HandleConnections)

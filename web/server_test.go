@@ -249,6 +249,53 @@ func TestUIRequiresAdminWhenSecured(t *testing.T) {
 	}
 }
 
+// jobEditor binds a custom role with jobs CRUD (no agents:enroll) to everyone
+type jobEditor struct{}
+
+func (jobEditor) BindingsFor(_ context.Context, email string, _, _ []string) ([]*db.RoleBinding, error) {
+	return []*db.RoleBinding{{Kind: db.BindingUser, Subject: email, Role: "job-editor", Permissions: []string{
+		auth.PermJobsRead, auth.PermJobsWrite, auth.PermJobsRun, auth.PermJobsDelete, auth.PermAgentsRead, auth.PermTargetsRead,
+	}}}, nil
+}
+
+func (jobEditor) GetRole(context.Context, string) (*db.Role, error) { return nil, db.ErrNotFound }
+
+// A role that can create jobs but not enroll agents still reaches onboarding (its
+// existing-agent branch), but not the enrollment token pages
+func TestOnboardingAllowsJobWriters(t *testing.T) {
+	cfg := config.DefaultServerConfig()
+	cfg.PublicURL = "https://backup.example.com"
+	tm := auth.NewTokenManager("test-secret-key-must-be-very-long-123456")
+	admin := auth.NewAdminAuth(tm, nil, false)
+	admin.RBAC = auth.NewResolver(jobEditor{}, time.Minute)
+	ui := NewUIHandler(nil, cfg, Deps{TokenManager: tm, Admin: admin})
+	r := chi.NewRouter()
+	ui.RegisterRoutes(r)
+
+	session, _, err := tm.CreateSession(&auth.Identity{Subject: "c", Email: "carol@example.com"}, "", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: session})
+		rr := httptest.NewRecorder()
+		r.ServeHTTP(rr, req)
+		return rr
+	}
+	if rr := get("/onboarding"); rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `data-value="new" data-perm="agents:enroll"`) {
+		t.Errorf("/onboarding for a job writer: %d, want 200 with the new-agent option gated", rr.Code)
+	} else if strings.Contains(rr.Body.String(), "Go back and choose") {
+		t.Error("job writer is told to enroll a new agent")
+	}
+	if rr := get("/jobs"); !strings.Contains(rr.Body.String(), `href="/onboarding" class="nav-link`) {
+		t.Error("onboarding nav link hidden from a job writer")
+	}
+	if rr := get("/tokens"); rr.Code != http.StatusForbidden {
+		t.Errorf("/tokens for a job writer: %d, want 403", rr.Code)
+	}
+}
+
 func TestSafeNext(t *testing.T) {
 	cases := map[string]string{"": "/dashboard", "/jobs": "/jobs", "//evil.com": "/dashboard", "https://evil.com": "/dashboard", "/\\evil": "/dashboard",
 		"/%09/evil.com": "/dashboard", "/\t/evil.com": "/dashboard", "/%5Cevil.com": "/dashboard", "//evil.com/%2F..": "/dashboard", "/jobs?x=1#frag": "/jobs?x=1#frag"}

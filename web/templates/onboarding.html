@@ -34,7 +34,7 @@
       <div class="wizard-page" data-step="0">
         <p class="wizard-lead">What do you want to set up?</p>
         <div id="ob-start-options" class="wizard-options">
-          <div class="wizard-option" role="button" tabindex="0" data-kind="start" data-value="new" onclick="obSelect(this)" onkeydown="obKey(event, this)">
+          <div class="wizard-option" role="button" tabindex="0" data-kind="start" data-value="new" data-perm="agents:enroll" onclick="obSelect(this)" onkeydown="obKey(event, this)">
             <div class="wizard-option-title">New agent</div>
             <div class="wizard-option-desc">Install and enroll an agent on a new host or cluster, then set up its backups.</div>
           </div>
@@ -55,7 +55,7 @@
           </div>
           {{end}}
         </div>
-        {{if not .Agents}}<p class="wizard-note">No agents are enrolled yet. Go back and choose <em>New agent</em>.</p>{{end}}
+        {{if not .Agents}}<p class="wizard-note">{{if index .Can "agents:enroll"}}No agents are enrolled yet. Go back and choose <em>New agent</em>.{{else}}No agents you have access to. Ask someone who can enroll agents to add one.{{end}}</p>{{end}}
       </div>
 
       <!-- ---- Phase A: agent ---------------------------------------------- -->

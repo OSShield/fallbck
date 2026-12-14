@@ -32,7 +32,7 @@
       {{end}}
       {{if and .Behind (not $a.UpdateRequestedAt)}}<button class="btn btn-primary btn-sm" data-perm="agents:write" title="Update this agent to v{{.Version}} on its next heartbeat" onclick="requestAgentUpdate('{{$a.ID}}')">Update now</button>{{end}}
     {{end}}
-    <a class="btn btn-primary btn-sm" data-perm="agents:enroll" href="/onboarding?agent={{$a.ID}}">Set up backups</a>
+    <a class="btn btn-primary btn-sm" data-perm="jobs:write" href="/onboarding?agent={{$a.ID}}">Set up backups</a>
     <button class="btn btn-secondary btn-sm" style="color: var(--danger-text);" data-perm="agents:delete" onclick="deleteResource('agents', '{{$a.ID}}')">Delete</button>
   </div>
 </div>
@@ -263,7 +263,7 @@
           </td>
         </tr>
         {{else}}
-        <tr><td colspan="6"><div class="empty-state"><p>No jobs use this agent yet.</p><a class="btn btn-primary btn-sm" data-perm="agents:enroll" href="/onboarding?agent={{$a.ID}}">Set up backups</a></div></td></tr>
+        <tr><td colspan="6"><div class="empty-state"><p>No jobs use this agent yet.</p><a class="btn btn-primary btn-sm" data-perm="jobs:write" href="/onboarding?agent={{$a.ID}}">Set up backups</a></div></td></tr>
         {{end}}
       </tbody>
     </table>
