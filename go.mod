@@ -16,10 +16,10 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/microsoft/go-mssqldb v1.12.0
 	github.com/mxk/go-vss v1.2.1
-	github.com/osshield/gopbs v0.5.0
+	github.com/osshield/gopbs v0.5.1
 	github.com/rclone/rclone v1.76.1
 	github.com/robfig/cron/v3 v3.0.1
-	github.com/scheiblingco/librc v0.1.1
+	github.com/scheiblingco/librc v0.1.2
 	github.com/sigstore/sigstore-go v1.4.1
 	github.com/stretchr/testify v1.12.1
 	github.com/temporalio/ui-server/v2 v2.56.4

@@ -2,12 +2,14 @@ package remote
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 	"sync"
 	"time"
 
+	rclonefs "github.com/rclone/rclone/fs"
 	libfs "github.com/scheiblingco/librc/fs"
 
 	"github.com/osshield/fallbck/pkg/agent/vtree"
@@ -105,8 +107,8 @@ func Walk(ctx context.Context, src Source, prefix string, include, exclude []str
 			return nil
 		}
 		size := e.Size()
-		entries = append(entries, vtree.Entry{Path: full(p), Size: size, Mtime: e.ModTime(ctx).UTC(), Open: func() (io.ReadCloser, error) {
-			rc, err := src.Open(ctx, p)
+		entries = append(entries, vtree.Entry{Path: full(p), Size: size, Mtime: e.ModTime(ctx).UTC(), Skippable: true, Open: func() (io.ReadCloser, error) {
+			rc, err := openRetry(ctx, src, p)
 			if err != nil {
 				return nil, err
 			}
@@ -126,6 +128,33 @@ func Walk(ctx context.Context, src Source, prefix string, include, exclude []str
 		out = append(out, vtree.Dir{Path: d, Mtime: DirMtime})
 	}
 	return entries, out, nil
+}
+
+// openRetries is how often openRetry tries; the waits double from openBackoff.
+// A read error after the open is retried by librc (rclone's ReOpen resumes at
+// the offset), and an object that still won't open is skipped with a warning.
+var (
+	openRetries = 4
+	openBackoff = time.Second
+)
+
+// openRetry opens p, retrying transient failures (a dropped SFTP/SMB/FTP connection;
+// HTTP backends already retry inside rclone's pacer); an object deleted since the
+// listing fails at once
+func openRetry(ctx context.Context, src Source, p string) (io.ReadCloser, error) {
+	wait := openBackoff
+	for try := 1; ; try++ {
+		rc, err := src.Open(ctx, p)
+		if err == nil || try == openRetries || ctx.Err() != nil || errors.Is(err, rclonefs.ErrorObjectNotFound) {
+			return rc, err
+		}
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return nil, err
+		}
+		wait *= 2
+	}
 }
 
 // selected applies the job's globs to p and its parent directories
