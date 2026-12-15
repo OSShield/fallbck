@@ -656,8 +656,8 @@ github.com/opentracing/opentracing-go v1.2.0 h1:uEJPy/1a5RIPAJ0Ov+OIO8OxWu77jEv+
 github.com/opentracing/opentracing-go v1.2.0/go.mod h1:GxEUsuufX4nBwe+T+Wl9TAgYrxe9dPLANfrWvHYVTgc=
 github.com/oracle/oci-go-sdk/v65 v65.127.0 h1:EfV88zZjJtsIdyALgAYJYL6Pj7Iw11Q2LNtnaGZf+sk=
 github.com/oracle/oci-go-sdk/v65 v65.127.0/go.mod h1:YmvgbsnUfrsiJ410XAGQ1BRsrUYJJ7W3O5wUikmeI8w=
-github.com/osshield/gopbs v0.4.3 h1:zyrA+FK20I8yOgNDgXy3YiP3DMYNCSKj0zXuJboQwhs=
-github.com/osshield/gopbs v0.4.3/go.mod h1:/WtTFeocMM2+g+khGG4D30FAxrVJPCjA2hPgyGjYhtU=
+github.com/osshield/gopbs v0.5.0 h1:bdbpjT20nELe9TMlhgC3BleZtyxh+Sbjm23C542e+7c=
+github.com/osshield/gopbs v0.5.0/go.mod h1:ruNN1BhqHZ5QkDJ+II8SetiB3zOh8OAWLkho9tahf/o=
 github.com/panjf2000/ants/v2 v2.12.1 h1:BWvU2wHpyXWxhhNXsGB6JXLCNbshyLd1QxvoAmZnu10=
 github.com/panjf2000/ants/v2 v2.12.1/go.mod h1:tSQuaNQ6r6NRhPt+IZVUevvDyFMTs+eS4ztZc52uJTY=
 github.com/patrickmn/go-cache v2.1.0+incompatible h1:HRMgzkcYKYpi3C8ajMPV8OFXaaRUnok+kx1WdO15EQc=

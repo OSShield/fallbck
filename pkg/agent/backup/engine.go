@@ -279,7 +279,7 @@ func Run(ctx context.Context, opts Options) (*temporal.BackupExecutionResult, er
 		r := result.Reuse
 		detail.Reuse = &rundetail.ReuseStats{Files: r.Files, ReusedFiles: r.ReusedFiles, ReusedBytes: r.ReusedBytes, InjectedBytes: r.InjectedBytes, RejectedRuns: r.RejectedRuns}
 	}
-	detail.Warnings = detailWarnings(result.Warnings)
+	detail.Warnings, detail.WarningsOmitted = detailWarnings(result.Warnings)
 
 	return &temporal.BackupExecutionResult{
 		KeyFingerprint: keyFingerprint,
@@ -319,13 +319,20 @@ func warningMessage(w archive.Warning) string {
 	return "skipped"
 }
 
-// detailWarnings maps archiver warnings onto the run detail record
-func detailWarnings(warnings []archive.Warning) []rundetail.Warning {
-	out := make([]rundetail.Warning, 0, len(warnings))
-	for _, w := range warnings {
+// maxDetailWarnings caps the warnings listed in the run detail; the rest are
+// only counted. The detail travels in the activity result, which Temporal
+// limits to 2 MiB.
+const maxDetailWarnings = 500
+
+// detailWarnings maps archiver warnings onto the run detail record: the first
+// maxDetailWarnings, and how many more there were
+func detailWarnings(warnings []archive.Warning) ([]rundetail.Warning, int) {
+	listed := warnings[:min(len(warnings), maxDetailWarnings)]
+	out := make([]rundetail.Warning, 0, len(listed))
+	for _, w := range listed {
 		out = append(out, rundetail.Warning{Path: w.Path, Message: warningMessage(w)})
 	}
-	return out
+	return out, len(warnings) - len(listed)
 }
 
 // archiveStats renders each uploaded archive's stats for the run detail page

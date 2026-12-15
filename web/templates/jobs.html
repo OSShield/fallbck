@@ -3,7 +3,7 @@
   <div>
     <p style="color: var(--text-muted); font-size: 14px;">Every backup job — files, databases, Proxmox VE and Docker hosts, Microsoft 365 tenants, git repositories, Kubernetes clusters — with its schedule and last run. New jobs are set up through the onboarding flow; retention is a Proxmox Backup Server prune job.</p>
   </div>
-  <a class="btn btn-primary" href="/onboarding">
+  <a class="btn btn-primary" data-perm="jobs:write" href="/onboarding">
     <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
     Set Up Backups
   </a>

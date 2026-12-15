@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -279,8 +280,8 @@ func TestWarningMessageWithoutError(t *testing.T) {
 		{Kind: archive.WarnBadPattern, Path: "/data/.pxarexclude", Err: errors.New("bad pattern")},
 		{Kind: archive.WarnBadPattern, Path: "/data/.pxarexclude"},
 	}
-	out := detailWarnings(warnings)
-	if len(out) != len(warnings) {
+	out, omitted := detailWarnings(warnings)
+	if len(out) != len(warnings) || omitted != 0 {
 		t.Fatalf("expected %d warnings, got %d", len(warnings), len(out))
 	}
 	for i, w := range out {
@@ -293,6 +294,19 @@ func TestWarningMessageWithoutError(t *testing.T) {
 	}
 	if !strings.Contains(out[2].Message, "no such file") || !strings.Contains(out[3].Message, "permission denied") {
 		t.Errorf("errors should be included: %q / %q", out[2].Message, out[3].Message)
+	}
+}
+
+// TestDetailWarningsCapped: a tree with many unreadable entries lists the first
+// maxDetailWarnings and counts the rest, keeping the activity result small
+func TestDetailWarningsCapped(t *testing.T) {
+	warnings := make([]archive.Warning, maxDetailWarnings+42)
+	for i := range warnings {
+		warnings[i] = archive.Warning{Kind: archive.WarnSkipped, Path: fmt.Sprintf("/data/f%d", i), Err: errors.New("denied")}
+	}
+	out, omitted := detailWarnings(warnings)
+	if len(out) != maxDetailWarnings || omitted != 42 || out[0].Path != "/data/f0" {
+		t.Errorf("got %d listed, %d omitted, first %q", len(out), omitted, out[0].Path)
 	}
 }
 
