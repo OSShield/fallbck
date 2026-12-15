@@ -3,7 +3,7 @@
   <div>
     <p style="color: var(--text-muted); font-size: 14px;">Manage host backup agents enrolled across your infrastructure.</p>
   </div>
-  <a class="btn btn-primary" href="/onboarding">
+  <a class="btn btn-primary" data-perm="agents:enroll" href="/onboarding">
     <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
     Add New Agent
   </a>
@@ -79,7 +79,7 @@
                 {{if and (index $behind .ID) (not .UpdateRequestedAt)}}<button class="btn btn-primary btn-sm" data-perm="agents:write" title="Update this agent to v{{$.Version}} on its next heartbeat" onclick="requestAgentUpdate('{{.ID}}')">Update now</button>{{end}}
               {{end}}
               <a class="btn btn-secondary btn-sm" href="/agents/{{.ID}}" title="Status, alerts, credential profiles, inventory and logs">Status</a>
-              <a class="btn btn-secondary btn-sm" href="/onboarding?agent={{.ID}}" title="Guided setup of backup jobs for this agent">Set up backups</a>
+              <a class="btn btn-secondary btn-sm" data-perm="jobs:write" href="/onboarding?agent={{.ID}}" title="Guided setup of backup jobs for this agent">Set up backups</a>
               <button class="btn btn-secondary btn-sm" style="color: var(--danger-text);" data-perm="agents:delete" onclick="deleteResource('agents', '{{.ID}}')">Delete</button>
             </td>
           </tr>
@@ -90,7 +90,7 @@
               <div class="empty-state">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
                 <p>No agents registered yet.</p>
-                <a class="btn btn-primary btn-sm" href="/onboarding">Add your first Agent</a>
+                <a class="btn btn-primary btn-sm" data-perm="agents:enroll" href="/onboarding">Add your first Agent</a>
               </div>
             </td>
           </tr>

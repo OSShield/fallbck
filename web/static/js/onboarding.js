@@ -326,6 +326,12 @@ async function obInit() {
   } else {
     ob.step = '0';
   }
+  // Without agents:enroll only the existing-agent branch is usable (jobs:write)
+  if (!can('agents:enroll') && ['0', '1', '2', '3', '4'].includes(ob.step)) {
+    ob.step = 'existing';
+    ob.start = 'existing';
+    obMarkSelected('start', ob.start);
+  }
   obRender();
 }
 
@@ -464,7 +470,7 @@ function obRender() {
 function obUpdateFooter() {
   const back = document.getElementById('ob-back');
   const next = document.getElementById('ob-next');
-  back.hidden = ob.step === '0' || ob.step === 'summary';
+  back.hidden = ob.step === '0' || ob.step === 'summary' || (ob.step === 'existing' && !can('agents:enroll'));
   next.hidden = ob.step === 'summary';
   let label = 'Next', ok = true;
   switch (ob.step) {

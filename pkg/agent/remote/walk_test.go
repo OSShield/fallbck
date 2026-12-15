@@ -3,6 +3,7 @@ package remote
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"reflect"
@@ -22,6 +23,7 @@ type fakeFS struct {
 	objects map[string]string
 	mtime   time.Time
 	opened  []string
+	failing int // the next failing opens fail
 }
 
 type fakeEntry struct {
@@ -56,6 +58,10 @@ func (f *fakeFS) Walk(_ context.Context, _ string, fn func(libfs.DirEntry) error
 
 func (f *fakeFS) Open(_ context.Context, p string) (io.ReadCloser, error) {
 	f.opened = append(f.opened, p)
+	if f.failing > 0 {
+		f.failing--
+		return nil, errors.New("connection lost")
+	}
 	return io.NopCloser(strings.NewReader(f.objects[p])), nil
 }
 
@@ -198,6 +204,39 @@ func TestSizeGuard(t *testing.T) {
 		warnings := w.List()
 		if (tc.warning == "") != (len(warnings) == 0) || (tc.warning != "" && !strings.Contains(warnings[0], tc.warning)) {
 			t.Errorf("%s: warnings %v", name, warnings)
+		}
+	}
+}
+
+// A failed open is retried; an object that keeps failing returns the error (gopbs
+// then skips it, the entry being Skippable)
+func TestWalkOpenRetries(t *testing.T) {
+	defer func(b time.Duration) { openBackoff = b }(openBackoff)
+	openBackoff = time.Millisecond
+	for name, tc := range map[string]struct {
+		failing, opens int
+		ok             bool
+	}{
+		"recovers": {2, 3, true},
+		"gives up": {100, openRetries, false},
+	} {
+		src := &fakeFS{objects: map[string]string{"f": "data"}, failing: tc.failing}
+		entries, _, err := Walk(context.Background(), src, "", nil, nil, &Warnings{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !entries[0].Skippable {
+			t.Errorf("%s: remote entries must be skippable", name)
+		}
+		rc, err := entries[0].Open()
+		if (err == nil) != tc.ok || len(src.opened) != tc.opens {
+			t.Fatalf("%s: err %v after %d opens", name, err, len(src.opened))
+		}
+		if tc.ok {
+			got, _ := io.ReadAll(rc)
+			if string(got) != "data" {
+				t.Errorf("%s: read %q", name, got)
+			}
 		}
 	}
 }

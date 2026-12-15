@@ -656,8 +656,8 @@ github.com/opentracing/opentracing-go v1.2.0 h1:uEJPy/1a5RIPAJ0Ov+OIO8OxWu77jEv+
 github.com/opentracing/opentracing-go v1.2.0/go.mod h1:GxEUsuufX4nBwe+T+Wl9TAgYrxe9dPLANfrWvHYVTgc=
 github.com/oracle/oci-go-sdk/v65 v65.127.0 h1:EfV88zZjJtsIdyALgAYJYL6Pj7Iw11Q2LNtnaGZf+sk=
 github.com/oracle/oci-go-sdk/v65 v65.127.0/go.mod h1:YmvgbsnUfrsiJ410XAGQ1BRsrUYJJ7W3O5wUikmeI8w=
-github.com/osshield/gopbs v0.4.3 h1:zyrA+FK20I8yOgNDgXy3YiP3DMYNCSKj0zXuJboQwhs=
-github.com/osshield/gopbs v0.4.3/go.mod h1:/WtTFeocMM2+g+khGG4D30FAxrVJPCjA2hPgyGjYhtU=
+github.com/osshield/gopbs v0.5.1 h1:1ZQlK8lWKTCeSpvIPMxOHA/9R2kKlAweB0Jr8h3YqVg=
+github.com/osshield/gopbs v0.5.1/go.mod h1:ruNN1BhqHZ5QkDJ+II8SetiB3zOh8OAWLkho9tahf/o=
 github.com/panjf2000/ants/v2 v2.12.1 h1:BWvU2wHpyXWxhhNXsGB6JXLCNbshyLd1QxvoAmZnu10=
 github.com/panjf2000/ants/v2 v2.12.1/go.mod h1:tSQuaNQ6r6NRhPt+IZVUevvDyFMTs+eS4ztZc52uJTY=
 github.com/patrickmn/go-cache v2.1.0+incompatible h1:HRMgzkcYKYpi3C8ajMPV8OFXaaRUnok+kx1WdO15EQc=
@@ -735,8 +735,8 @@ github.com/samber/lo v1.53.0/go.mod h1:4+MXEGsJzbKGaUEQFKBq2xtfuznW9oz/WrgyzMzRo
 github.com/samuel/go-thrift v0.0.0-20190219015601-e8b6b52668fe/go.mod h1:Vrkh1pnjV9Bl8c3P9zH0/D4NlOHWP5d4/hF4YTULaec=
 github.com/sassoftware/relic/v8 v8.2.0 h1:9/L4S4I6an/JsPNhmcTpqfiOIsLb/iJaePZD1xR+ulE=
 github.com/sassoftware/relic/v8 v8.2.0/go.mod h1:pZy7hLT9WCOKPonV8G/fplvtBLOZd6/kWtKqeHR6nKc=
-github.com/scheiblingco/librc v0.1.1 h1:ughT/2eemskEDJwzcKPwFUJA6zaGD1v0wyqHeKnrw4s=
-github.com/scheiblingco/librc v0.1.1/go.mod h1:NXnfZ8pvtBj9upx2IU7VOshtgcxeQAAF3sKb3nea4Y4=
+github.com/scheiblingco/librc v0.1.2 h1:CMJZZ1a0j+5rv3MtYt7O3i+1iBAE/+dfccjz+G8IcH0=
+github.com/scheiblingco/librc v0.1.2/go.mod h1:NXnfZ8pvtBj9upx2IU7VOshtgcxeQAAF3sKb3nea4Y4=
 github.com/secure-systems-lab/go-securesystemslib v0.11.1 h1:ayahDPjfSIqKegyt5YVGEvQ7SAi72GHXTy+b2YjUd5w=
 github.com/secure-systems-lab/go-securesystemslib v0.11.1/go.mod h1:UyOjhoZLi76ir63u1ptubEevVe6dlNPmNxwgVvKqFFY=
 github.com/sergi/go-diff v1.0.0/go.mod h1:0CfEIISq7TuYL3j771MWULgwwjU+GofnZX9QAmXWZgo=

@@ -1694,9 +1694,11 @@ function renderFsDetail(d) {
       ['Runs re-read (padding)', r.rejected_runs ? String(r.rejected_runs) : '0'],
     ]);
   }
-  if (d.warnings && d.warnings.length)
+  if (d.warnings && d.warnings.length) {
     body += `<div style="margin-top:12px;font-size:11px;color:var(--text-muted);text-transform:uppercase;">Warnings</div>` +
       rdTable(['Path', 'Message'], d.warnings.map(w => [rdMono(w.path || ''), rdEsc(w.message)]));
+    if (d.warnings_omitted) body += `<p style="font-size:13px;color:var(--text-muted);margin-top:6px;">+${d.warnings_omitted} more warnings not listed.</p>`;
+  }
   return rdCard('Filesystem archives (format ' + rdEsc(d.format || '-') + ')', body);
 }
 

@@ -24,6 +24,9 @@ type Entry struct {
 	Size  int64
 	Mtime time.Time
 	Open  func() (io.ReadCloser, error)
+	// Skippable opens the entry just before gopbs writes it, so an Open error skips
+	// it with a warning (archive.StreamOpener) instead of failing the archive
+	Skippable bool
 }
 
 // Dir is an explicit directory (empty folders; every parent of an entry is implied)
@@ -39,17 +42,26 @@ type lazyReader struct {
 	done bool
 }
 
+// ensure opens the source once
+func (l *lazyReader) ensure() error {
+	if l.rc != nil {
+		return nil
+	}
+	rc, err := l.open()
+	if err != nil {
+		l.done = true
+		return err
+	}
+	l.rc = rc
+	return nil
+}
+
 func (l *lazyReader) Read(p []byte) (int, error) {
 	if l.done {
 		return 0, io.EOF
 	}
-	if l.rc == nil {
-		rc, err := l.open()
-		if err != nil {
-			l.done = true
-			return 0, err
-		}
-		l.rc = rc
+	if err := l.ensure(); err != nil {
+		return 0, err
 	}
 	n, err := l.rc.Read(p)
 	if err == io.EOF {
@@ -58,6 +70,12 @@ func (l *lazyReader) Read(p []byte) (int, error) {
 	}
 	return n, err
 }
+
+// skippableReader is a lazyReader gopbs opens before writing the entry
+type skippableReader struct{ lazyReader }
+
+// Open implements archive.StreamOpener
+func (s *skippableReader) Open() error { return s.ensure() }
 
 // BuildTree assembles the virtual directory named root from entries and explicit
 // directories. Parents are created as needed; files sort with the directory
@@ -104,10 +122,14 @@ func BuildTree(root string, entries []Entry, dirs []Dir, now time.Time) (*scan.N
 		if open == nil {
 			open = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(nil)), nil }
 		}
+		var stream io.Reader = &lazyReader{open: open}
+		if e.Skippable {
+			stream = &skippableReader{lazyReader{open: open}}
+		}
 		parent.Children = append(parent.Children, &scan.Node{
 			Name: SafeComponent(name), Kind: scan.KindStream,
 			Stat:   scan.Stat{Mode: scan.ModeRegular | 0o644, Size: e.Size, MtimeSecs: e.Mtime.Unix(), MtimeNanos: uint32(e.Mtime.Nanosecond()), Nlink: 1},
-			Stream: &lazyReader{open: open},
+			Stream: stream,
 		})
 	}
 	// Sort directory children so duplicate names surface as an error from AddTree

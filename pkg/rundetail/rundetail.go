@@ -43,6 +43,10 @@ type Filesystem struct {
 	ExcludePaths []string      `json:"exclude_paths,omitempty"`
 	Archives     []ArchiveStat `json:"archives,omitempty"`
 	Warnings     []Warning     `json:"warnings,omitempty"`
+	// WarningsOmitted counts warnings beyond the first maxDetailWarnings, which
+	// are not listed (a tree with many unreadable entries would otherwise
+	// outgrow the activity result and the run record)
+	WarningsOmitted int `json:"warnings_omitted,omitempty"`
 	// Reuse reports metadata change detection (v2 archives with a metadata cache)
 	Reuse *ReuseStats `json:"reuse,omitempty"`
 }
