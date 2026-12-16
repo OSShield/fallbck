@@ -25,7 +25,8 @@ Agents, targets, jobs, tenants, key rings and enrollment tokens take `"labels": 
 | Method | Path | Notes |
 |---|---|---|
 | `GET` | `/health` | No auth. Use it for load balancer checks. |
-| `GET` | `/auth/me` | Who you're authenticated as: `kind`, `subject`, `email`, `name`, plus `permissions` (the union over all your bindings) and `bindings`. |
+| `GET` | `/auth/me` | Who you're authenticated as: `kind`, `subject`, `email`, `name`, plus `permissions` (the union over all your bindings) and `bindings`. `server` has the version, the schedule timezone and which extras are on. |
+| `GET` | `/events` | Server-sent events: what changed, as `{"kind", "id", "op"}` for agents, jobs, runs and targets you can read. No data in there, so fetch the object when you care. `kind: resync` means you may have missed some. |
 
 ## Enrollment tokens
 
@@ -58,8 +59,9 @@ A key can't reach further than whoever creates it: you need every permission of 
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/agents` | |
+| `GET` | `/agents` | `behind` is true when the agent is older than the server. `job_types` is what it can back up. |
 | `GET` | `/agents/{id}` | |
+| `GET` | `/agents/{id}/alerts` | What's wrong with it, if anything. |
 | `DELETE` | `/agents/{id}` | |
 | `PUT` | `/agents/{id}/labels` | `{"labels": {"team": "web"}}`. Replaces the agent's labels. |
 | `POST` | `/agents/{id}/debug` | `{"enabled": true}` turns on live debug logging. |
@@ -200,7 +202,7 @@ With `"auth_method": "agent"` the server keeps no credential at all. Every job o
 | Method | Path | Notes |
 |---|---|---|
 | `POST` | `/jobs` | Create. |
-| `GET` | `/jobs` | |
+| `GET` | `/jobs` | With `last_run`, `next_run_at` and `source`, a one-line summary of what it backs up. |
 | `GET` | `/jobs/{id}` | Passwords are never returned (`has_password` tells you one is set). |
 | `PUT` | `/jobs/{id}` | |
 | `DELETE` | `/jobs/{id}` | Removes its schedule too. |
@@ -246,7 +248,8 @@ Common fields:
 
 | Method | Path | Notes |
 |---|---|---|
-| `GET` | `/runs` | Recent runs. |
+| `GET` | `/runs` | Newest first, 50 unless you set `limit` (up to 200). Filter with `job_id`, `agent_id`, `target_id`, `status` (comma separated) and `trigger` (`schedule` or `manual`). For older runs, pass the last `number` you got as `before`. |
+| `GET` | `/runs/stats` | Counts by status and per day (`days`, default 14). Takes the same filters. |
 | `GET` | `/runs/{id}` | Includes the type-specific detail blob. |
 | `POST` | `/runs/{id}/cancel` | |
 
