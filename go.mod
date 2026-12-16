@@ -2,6 +2,8 @@ module github.com/osshield/fallbck
 
 go 1.27.2
 
+ignore ./web/ui/node_modules
+
 // Temporal: server, api, sdk and ui-server move together (the embedded server compiles
 // only against the api it was released with); the set here is Temporal 1.32.
 // grpc: a pre-release commit until v1.85.0 is tagged, for GO-2026-6443 (server panic on

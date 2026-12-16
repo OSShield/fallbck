@@ -58,6 +58,9 @@ func evaluate(ctx context.Context, t *db.BackupTarget) *pbs.TokenCheck {
 	}
 	res := pbs.EvaluateToken(all, atTarget, t.Datastore, t.Namespace)
 	res.TokenID = pbs.TokenID(token)
+	if res.Usage, err = proxy.DatastoreUsage(ctx, t); err != nil {
+		slog.Debug("PBS did not report the datastore's usage", "target", t.Name, "error", err)
+	}
 	return &res
 }
 

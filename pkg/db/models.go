@@ -476,6 +476,10 @@ type BackupJob struct {
 	TargetName string `json:"target_name,omitempty"`
 	// LastRun is the job's newest run (filled by the Jobs page; nil = never ran)
 	LastRun *JobLastRun `json:"last_run,omitempty" db:"-"`
+	// NextRunAt is when the schedule fires next (filled by the API; see NextRun)
+	NextRunAt *time.Time `json:"next_run_at,omitempty" db:"-"`
+	// Source is Summary, what the job backs up in a few words (filled by Sanitize)
+	Source string `json:"source,omitempty" db:"-"`
 }
 
 // JobLastRun is the newest run of a job, for list views
@@ -507,7 +511,9 @@ func (s RunStatus) IsActive() bool {
 
 // BackupRun records a single execution of a backup job
 type BackupRun struct {
-	ID            uuid.UUID  `json:"id" db:"id"`
+	ID uuid.UUID `json:"id" db:"id"`
+	// Number is the short run number people refer to (#2199); the ID addresses the run
+	Number        int64      `json:"number" db:"number"`
 	JobID         uuid.UUID  `json:"job_id" db:"job_id"`
 	AgentID       uuid.UUID  `json:"agent_id" db:"agent_id"`
 	TargetID      uuid.UUID  `json:"target_id" db:"target_id"`
@@ -531,13 +537,26 @@ type BackupRun struct {
 	Details json.RawMessage `json:"details,omitempty" db:"details"`
 	// Progress is the live state of a running backup (phase + per-item statuses),
 	// updated mid-run and polled by the detail page.
-	Progress  json.RawMessage `json:"progress,omitempty" db:"progress"`
-	CreatedAt time.Time       `json:"created_at" db:"created_at"`
+	Progress json.RawMessage `json:"progress,omitempty" db:"progress"`
+	// Trigger is RunTriggerSchedule or RunTriggerManual ("" for runs from before it was
+	// recorded); TriggeredBy names who started a manual run
+	Trigger     string    `json:"trigger,omitempty" db:"trigger_kind"`
+	TriggeredBy string    `json:"triggered_by,omitempty" db:"triggered_by"`
+	CreatedAt   time.Time `json:"created_at" db:"created_at"`
 
 	// Joined fields
-	JobName   string `json:"job_name,omitempty"`
-	AgentName string `json:"agent_name,omitempty"`
+	JobName         string `json:"job_name,omitempty"`
+	JobType         string `json:"job_type,omitempty"`
+	AgentName       string `json:"agent_name,omitempty"`
+	TargetName      string `json:"target_name,omitempty"`
+	TargetNamespace string `json:"target_namespace,omitempty"`
 }
+
+// What started a run
+const (
+	RunTriggerSchedule = "schedule"
+	RunTriggerManual   = "manual"
+)
 
 // DurationString renders how long the run took (or has been running); "-" before start
 func (r *BackupRun) DurationString() string {
@@ -587,6 +606,7 @@ func (j *BackupJob) Sanitize() *BackupJob {
 	if j.DBConfig != nil {
 		j.DBConfig = j.DBConfig.Redacted()
 	}
+	j.Source = j.Summary()
 	return j
 }
 

@@ -188,6 +188,18 @@ type MeResponse struct {
 	// principal can do somewhere. The UI hides the rest; the server checks anyway.
 	Permissions []string       `json:"permissions"`
 	Bindings    []auth.Binding `json:"bindings"`
+	Server      ServerInfo     `json:"server"`
+}
+
+// ServerInfo is what the web UI needs to know about the server
+type ServerInfo struct {
+	Version string `json:"version"`
+	// Timezone is the one job schedules run in
+	Timezone string `json:"timezone"`
+	// TemporalUI: the Temporal Web UI is served under /temporal/
+	TemporalUI bool `json:"temporal_ui"`
+	// AgentUpdates: agents can update themselves from this server
+	AgentUpdates bool `json:"agent_updates"`
 }
 
 // CreateTargetRequest registers a backup target. AuthToken is the PBS API token

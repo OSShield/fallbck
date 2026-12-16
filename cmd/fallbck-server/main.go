@@ -24,6 +24,7 @@ import (
 	"github.com/osshield/fallbck/pkg/auth"
 	"github.com/osshield/fallbck/pkg/config"
 	"github.com/osshield/fallbck/pkg/db"
+	"github.com/osshield/fallbck/pkg/events"
 	"github.com/osshield/fallbck/pkg/gateway"
 	"github.com/osshield/fallbck/pkg/pbs"
 	"github.com/osshield/fallbck/pkg/proxy"
@@ -369,6 +370,7 @@ func main() {
 	// ---------------------------------------------------------------- HTTP router
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
+	r.Use(web.RequestIDHeader)
 	r.Use(web.ClientIP(cfg.TrustedProxies))
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
@@ -380,6 +382,13 @@ func main() {
 	serverAPI.Version = ServerVersion
 	agentUpdates := agentupdate.New(ServerVersion, cfg.DataDir)
 	serverAPI.Updates = agentUpdates
+	serverAPI.TemporalUI = uiServer != nil
+	serverAPI.Reauthenticate = adminAuth.Authenticate
+	// Change feed for the web UI's live updates
+	if database != nil {
+		serverAPI.Events = events.NewHub(database)
+		go serverAPI.Events.Run(ctx, database.Pool.Config().ConnConfig)
+	}
 	if temporalClient != nil {
 		db.SetScheduleLocation(cfg.ScheduleLocation())
 		slog.Info("Cron schedules run in timezone", "timezone", cfg.Timezone)
@@ -401,6 +410,7 @@ func main() {
 		r.Use(middleware.Timeout(60 * time.Second))
 		serverAPI.RegisterRoutes(r, adminAuth.RequireAdmin, requireAgent)
 	})
+	serverAPI.RegisterEvents(r, adminAuth.RequireAdmin)
 
 	// PBS backup tunnel: the server opens each agent's PBS session with the target's
 	// API token, scoped by the backup ticket, and pipes it over the agent gateway.
@@ -436,6 +446,9 @@ func main() {
 	}
 	httpServer.Protocols.SetHTTP1(true)
 	httpServer.Protocols.SetUnencryptedHTTP2(true)
+	if serverAPI.Events != nil {
+		httpServer.RegisterOnShutdown(serverAPI.Events.Close)
+	}
 
 	stopChan := make(chan os.Signal, 1)
 	signal.Notify(stopChan, os.Interrupt, syscall.SIGTERM)

@@ -43,18 +43,29 @@ func ValidateCron(expr string) error {
 	return nil
 }
 
-// NextRunString reports when the schedule fires next, in the schedule timezone with
-// its abbreviation; empty when the job is manual, disabled, or the expression does
-// not parse.
-func (j *BackupJob) NextRunString() string {
+// NextRun is when the schedule fires next, in the schedule timezone; nil when the job
+// is manual, disabled, or the expression does not parse
+func (j *BackupJob) NextRun() *time.Time {
 	expr := strings.TrimSpace(j.ScheduleCron)
 	if expr == "" || !j.Enabled {
-		return ""
+		return nil
 	}
 	sched, err := cronParser.Parse(expr)
 	if err != nil {
+		return nil
+	}
+	next := sched.Next(time.Now().In(displayLocation()))
+	if next.IsZero() {
+		return nil
+	}
+	return &next
+}
+
+// NextRunString is NextRun with the timezone's abbreviation, empty without one
+func (j *BackupJob) NextRunString() string {
+	next := j.NextRun()
+	if next == nil {
 		return ""
 	}
-	loc := displayLocation()
-	return sched.Next(time.Now().In(loc)).Format("2006-01-02 15:04 MST")
+	return next.Format("2006-01-02 15:04 MST")
 }

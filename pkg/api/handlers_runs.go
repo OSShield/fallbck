@@ -3,8 +3,12 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -13,6 +17,82 @@ import (
 	"github.com/osshield/fallbck/pkg/db"
 	"go.temporal.io/api/serviceerror"
 )
+
+// maxRunsPage caps ?limit= of the runs list
+const maxRunsPage = 200
+
+// runFilter reads the filters of the runs endpoints: job_id, agent_id, target_id,
+// status (comma separated), trigger, before (a run number) and limit
+func runFilter(q url.Values) (db.RunFilter, error) {
+	var f db.RunFilter
+	for name, dst := range map[string]**uuid.UUID{"job_id": &f.JobID, "agent_id": &f.AgentID, "target_id": &f.TargetID} {
+		if v := q.Get(name); v != "" {
+			id, err := uuid.Parse(v)
+			if err != nil {
+				return f, fmt.Errorf("%s is not a valid ID", name)
+			}
+			*dst = &id
+		}
+	}
+	if v := q.Get("status"); v != "" {
+		f.Statuses = strings.Split(v, ",")
+	}
+	f.Trigger = q.Get("trigger")
+	if v := q.Get("before"); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n < 1 {
+			return f, errors.New("before must be a run number")
+		}
+		f.Before = n
+	}
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > maxRunsPage {
+			return f, fmt.Errorf("limit must be between 1 and %d", maxRunsPage)
+		}
+		f.Limit = n
+	}
+	return f, nil
+}
+
+// HandleListRuns returns backup runs, newest first, without their details
+func (s *ServerAPI) HandleListRuns(w http.ResponseWriter, r *http.Request) {
+	f, err := runFilter(r.URL.Query())
+	if err != nil {
+		s.writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	runs, err := s.DB.ListRuns(r.Context(), f, scope(r, auth.PermJobsRead))
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, "Failed to list runs")
+		return
+	}
+	s.writeJSON(w, http.StatusOK, runs)
+}
+
+// HandleRunStats counts runs by status and by day (?days=, default 14) with the
+// filters of the runs list
+func (s *ServerAPI) HandleRunStats(w http.ResponseWriter, r *http.Request) {
+	f, err := runFilter(r.URL.Query())
+	if err != nil {
+		s.writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	days := 14
+	if v := r.URL.Query().Get("days"); v != "" {
+		if days, err = strconv.Atoi(v); err != nil || days < 1 || days > 90 {
+			s.writeError(w, http.StatusBadRequest, "days must be between 1 and 90")
+			return
+		}
+	}
+	stats, err := s.DB.GetRunStats(r.Context(), f, days, scope(r, auth.PermJobsRead))
+	if err != nil {
+		slog.Error("Counting runs failed", "error", err)
+		s.writeError(w, http.StatusInternalServerError, "Failed to count runs")
+		return
+	}
+	s.writeJSON(w, http.StatusOK, stats)
+}
 
 // HandleGetRun returns a single backup run
 func (s *ServerAPI) HandleGetRun(w http.ResponseWriter, r *http.Request) {

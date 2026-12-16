@@ -20,6 +20,7 @@ import (
 	"github.com/osshield/fallbck/pkg/auth"
 	"github.com/osshield/fallbck/pkg/config"
 	"github.com/osshield/fallbck/pkg/db"
+	"github.com/osshield/fallbck/pkg/events"
 	"github.com/osshield/fallbck/pkg/pbs"
 	"github.com/osshield/fallbck/pkg/remote"
 	"github.com/osshield/fallbck/pkg/temporal/scheduler"
@@ -48,6 +49,12 @@ type ServerAPI struct {
 	// Updates mirrors the agent binary of the server's release for self-updating
 	// agents (nil: feature off)
 	Updates *agentupdate.Cache
+	// Events feeds the change stream of the web UI (nil: no live updates)
+	Events *events.Hub
+	// Reauthenticate re-checks the credentials of a long-lived request (nil in tests)
+	Reauthenticate func(*http.Request) (*auth.Principal, error)
+	// TemporalUI reports whether the Temporal Web UI is served
+	TemporalUI bool
 }
 
 // NewServerAPI initializes the API service
@@ -105,6 +112,7 @@ func (s *ServerAPI) RegisterRoutes(r chi.Router, admin, agent Middleware) {
 
 			r.With(need(auth.PermAgentsRead)).Get("/agents", s.HandleListAgents)
 			r.With(need(auth.PermAgentsRead)).Get("/agents/{id}", s.HandleGetAgent)
+			r.With(need(auth.PermAgentsRead)).Get("/agents/{id}/alerts", s.HandleAgentAlerts)
 			r.With(need(auth.PermAgentsDelete)).Delete("/agents/{id}", s.HandleDeleteAgent)
 			r.With(need(auth.PermAgentsWrite)).Put("/agents/{id}/labels", s.HandleSetAgentLabels)
 			r.With(need(auth.PermAgentsWrite)).Post("/agents/{id}/debug", s.HandleSetAgentDebug)
@@ -183,6 +191,7 @@ func (s *ServerAPI) RegisterRoutes(r chi.Router, admin, agent Middleware) {
 
 			// Runs: reachable exactly when their job is
 			r.With(need(auth.PermJobsRead)).Get("/runs", s.HandleListRuns)
+			r.With(need(auth.PermJobsRead)).Get("/runs/stats", s.HandleRunStats)
 			r.With(need(auth.PermJobsRead)).Get("/runs/{id}", s.HandleGetRun)
 			r.With(need(auth.PermJobsRun)).Post("/runs/{id}/cancel", s.HandleCancelRun)
 
@@ -462,10 +471,11 @@ func (s *ServerAPI) HandleListAgents(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusInternalServerError, "Failed to fetch agents")
 		return
 	}
-	if agents == nil {
-		agents = []*db.Agent{}
+	views := make([]agentView, len(agents))
+	for i, a := range agents {
+		views[i] = s.agentView(a)
 	}
-	s.writeJSON(w, http.StatusOK, agents)
+	s.writeJSON(w, http.StatusOK, views)
 }
 
 // HandleGetAgent returns a single agent by ID
@@ -483,7 +493,40 @@ func (s *ServerAPI) HandleGetAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.writeJSON(w, http.StatusOK, agent)
+	s.writeJSON(w, http.StatusOK, s.agentView(agent))
+}
+
+// agentView is an agent with what the server derives about it
+type agentView struct {
+	*db.Agent
+	// Behind: the agent runs an older version than the server
+	Behind bool `json:"behind"`
+	// JobTypes are the job types it can run (Agent.CanRunJob)
+	JobTypes []string `json:"job_types"`
+}
+
+func (s *ServerAPI) agentView(a *db.Agent) agentView {
+	behind, ok := agenthealth.VersionBehind(a.Version, s.Version)
+	types := []string{}
+	for _, t := range []string{db.JobTypeFilesystem, db.JobTypeDatabase, db.JobTypeDocker, db.JobTypePVE, db.JobTypeKubernetes, db.JobTypeVCS, db.JobTypeM365, db.JobTypeRemote} {
+		if a.CanRunJob(t) {
+			types = append(types, t)
+		}
+	}
+	return agentView{Agent: a, Behind: ok && behind, JobTypes: types}
+}
+
+// HandleAgentAlerts returns what is wrong with an agent (GET /agents/{id}/alerts)
+func (s *ServerAPI) HandleAgentAlerts(w http.ResponseWriter, r *http.Request) {
+	agent, ok := s.agentFromPath(w, r, auth.PermAgentsRead)
+	if !ok {
+		return
+	}
+	alerts := agenthealth.Evaluate(agenthealth.LoadInput(r.Context(), s.DB, agent, scope(r, auth.PermJobsRead), s.Version, time.Now()))
+	if alerts == nil {
+		alerts = []agenthealth.Alert{}
+	}
+	s.writeJSON(w, http.StatusOK, alerts)
 }
 
 // HandleDeleteAgent removes an agent
@@ -1169,8 +1212,14 @@ func (s *ServerAPI) HandleListJobs(w http.ResponseWriter, r *http.Request) {
 	if jobs == nil {
 		jobs = []*db.BackupJob{}
 	}
+	last, err := s.DB.LatestRunByJob(r.Context())
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, "Failed to list the jobs' last runs")
+		return
+	}
 	for _, j := range jobs {
 		j.Sanitize()
+		j.LastRun, j.NextRunAt = last[j.ID], j.NextRun()
 	}
 	s.writeJSON(w, http.StatusOK, jobs)
 }
@@ -1190,6 +1239,7 @@ func (s *ServerAPI) HandleGetJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	job.NextRunAt = job.NextRun()
 	s.writeJSON(w, http.StatusOK, job.Sanitize())
 }
 
@@ -1230,6 +1280,9 @@ func (s *ServerAPI) HandleTriggerJob(w http.ResponseWriter, r *http.Request) {
 		TargetID:   job.TargetID,
 		WorkflowID: workflowID,
 		Status:     db.RunStatusPending,
+
+		Trigger:     db.RunTriggerManual,
+		TriggeredBy: principalName(r),
 	}
 	if err := s.DB.CreateRun(r.Context(), run); err != nil {
 		slog.Error("Failed to create run record", "error", err, "job_id", job.ID)
@@ -1260,19 +1313,6 @@ func (s *ServerAPI) HandleTriggerJob(w http.ResponseWriter, r *http.Request) {
 		"run_id":      run.RunID,
 		"status":      "initiated",
 	})
-}
-
-// HandleListRuns returns recent backup runs
-func (s *ServerAPI) HandleListRuns(w http.ResponseWriter, r *http.Request) {
-	runs, err := s.DB.ListRuns(r.Context(), 50, scope(r, auth.PermJobsRead))
-	if err != nil {
-		s.writeError(w, http.StatusInternalServerError, "Failed to list runs")
-		return
-	}
-	if runs == nil {
-		runs = []*db.BackupRun{}
-	}
-	s.writeJSON(w, http.StatusOK, runs)
 }
 
 // jobFromPath loads the job named in the path within jobs:read and checks perm on

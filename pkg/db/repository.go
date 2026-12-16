@@ -997,15 +997,16 @@ func (d *DB) CreateRun(ctx context.Context, run *BackupRun) error {
 	}
 
 	query := `
-		INSERT INTO backup_runs (id, job_id, agent_id, target_id, workflow_id, run_id, status, start_time, end_time, bytes_scanned, bytes_uploaded, dedup_ratio, chunk_count, error_message, pbs_snapshot_id, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-		RETURNING id
+		INSERT INTO backup_runs (id, job_id, agent_id, target_id, workflow_id, run_id, status, start_time, end_time, bytes_scanned, bytes_uploaded, dedup_ratio, chunk_count, error_message, pbs_snapshot_id, created_at, trigger_kind, triggered_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+		RETURNING id, number
 	`
 	return d.Pool.QueryRow(ctx, query,
 		run.ID, run.JobID, run.AgentID, run.TargetID, run.WorkflowID, run.RunID,
 		run.Status, run.StartTime, run.EndTime, run.BytesScanned, run.BytesUploaded,
 		run.DedupRatio, run.ChunkCount, run.ErrorMessage, run.PBSSnapshotID, run.CreatedAt,
-	).Scan(&run.ID)
+		run.Trigger, run.TriggeredBy,
+	).Scan(&run.ID, &run.Number)
 }
 
 func (d *DB) UpdateRun(ctx context.Context, run *BackupRun) error {
@@ -1049,54 +1050,6 @@ func (d *DB) LatestRunByJob(ctx context.Context) (map[uuid.UUID]*JobLastRun, err
 		out[jobID] = &lr
 	}
 	return out, rows.Err()
-}
-
-// ListRuns lists the newest runs whose job is within scope. Runs have no labels of
-// their own: a run is visible exactly when its job is.
-func (d *DB) ListRuns(ctx context.Context, limit int, scope Scope) ([]*BackupRun, error) {
-	return d.listRuns(ctx, nil, limit, scope)
-}
-
-// ListRunsByAgent is ListRuns restricted to one agent (the agent status page)
-func (d *DB) ListRunsByAgent(ctx context.Context, agentID uuid.UUID, limit int, scope Scope) ([]*BackupRun, error) {
-	return d.listRuns(ctx, &agentID, limit, scope)
-}
-
-func (d *DB) listRuns(ctx context.Context, agentID *uuid.UUID, limit int, scope Scope) ([]*BackupRun, error) {
-	if limit <= 0 {
-		limit = 50
-	}
-	where, args := scope.SQL("j.labels", []any{limit, agentID})
-	rows, err := d.Pool.Query(ctx, `
-		SELECT r.id, r.job_id, r.agent_id, r.target_id, r.workflow_id, r.run_id, r.status,
-		       r.start_time, r.end_time, r.bytes_scanned, r.bytes_uploaded, r.dedup_ratio,
-		       r.chunk_count, r.error_message, r.pbs_snapshot_id, r.log_tail, r.created_at,
-		       j.name as job_name, a.hostname as agent_name
-		FROM backup_runs r
-		JOIN backup_jobs j ON r.job_id = j.id
-		JOIN agents a ON r.agent_id = a.id
-		WHERE ($2::uuid IS NULL OR r.agent_id = $2) AND `+where+`
-		ORDER BY r.created_at DESC
-		LIMIT $1`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var runs []*BackupRun
-	for rows.Next() {
-		var r BackupRun
-		if err := rows.Scan(
-			&r.ID, &r.JobID, &r.AgentID, &r.TargetID, &r.WorkflowID, &r.RunID, &r.Status,
-			&r.StartTime, &r.EndTime, &r.BytesScanned, &r.BytesUploaded, &r.DedupRatio,
-			&r.ChunkCount, &r.ErrorMessage, &r.PBSSnapshotID, &r.LogTail, &r.CreatedAt,
-			&r.JobName, &r.AgentName,
-		); err != nil {
-			return nil, err
-		}
-		runs = append(runs, &r)
-	}
-	return runs, rows.Err()
 }
 
 // SetAgentInventoryDetail stores the on-demand full inventory

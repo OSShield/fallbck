@@ -57,7 +57,8 @@ func (s *ServerAPI) HandleMe(w http.ResponseWriter, r *http.Request) {
 	if bindings == nil {
 		bindings = []auth.Binding{}
 	}
-	s.writeJSON(w, http.StatusOK, MeResponse{Kind: string(p.Kind), Subject: p.Subject, Email: p.Email, Name: p.Name, Permissions: p.Permissions(), Bindings: bindings})
+	s.writeJSON(w, http.StatusOK, MeResponse{Kind: string(p.Kind), Subject: p.Subject, Email: p.Email, Name: p.Name, Permissions: p.Permissions(), Bindings: bindings,
+		Server: ServerInfo{Version: s.Version, Timezone: s.Config.Timezone, TemporalUI: s.TemporalUI, AgentUpdates: s.Updates != nil && s.Updates.Enabled()}})
 }
 
 // HandleCreateAPIKey mints an admin API key
