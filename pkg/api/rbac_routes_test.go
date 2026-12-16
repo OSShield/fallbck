@@ -35,6 +35,7 @@ func TestEveryAdminRouteIsGated(t *testing.T) {
 		return NewServerAPI(nil, nil, config.DefaultServerConfig(), auth.NewTokenManager("test-secret-key-must-be-very-long-123456"), nil)
 	}
 	newAPI().RegisterRoutes(probe, passthrough, agentOnly)
+	newAPI().RegisterEvents(probe, passthrough)
 	_ = chi.Walk(probe, func(method, path string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		if !public[path] {
 			routes = append(routes, route{method, path})
@@ -48,6 +49,7 @@ func TestEveryAdminRouteIsGated(t *testing.T) {
 	serve := func(p *auth.Principal, rt route) int {
 		r := chi.NewRouter()
 		newAPI().RegisterRoutes(r, asPrincipal(p), agentOnly)
+		newAPI().RegisterEvents(r, asPrincipal(p))
 		path := strings.NewReplacer("{id}", "00000000-0000-0000-0000-000000000001", "{name}", "custom", "{os}", "linux", "{arch}", "amd64").Replace(rt.path)
 		rr := httptest.NewRecorder()
 		func() {

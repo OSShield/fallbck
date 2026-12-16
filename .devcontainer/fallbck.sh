@@ -43,6 +43,9 @@ if ! pgrep -x socat >/dev/null; then
   setsid nohup socat TCP-LISTEN:8007,fork,reuseaddr TCP:pbs:8007 >"$run/pbs-relay.log" 2>&1 </dev/null &
 fi
 
+echo "Building the web UI..."
+[ web/ui/node_modules/.package-lock.json -nt web/ui/package-lock.json ] || npm --prefix web/ui ci
+npm --prefix web/ui run build
 echo "Building server..."
 go build -o "$run/fallbck-server.new" ./cmd/fallbck-server
 echo "Building agent..."

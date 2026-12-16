@@ -1238,7 +1238,9 @@ function initJobFilters() {
     if (q.get(k)) el.value = q.get(k);
     el.addEventListener('change', applyJobFilters);
   });
+  const edit = q.get('edit'); // a link from the new UI
   applyJobFilters();
+  if (edit) document.querySelector(`button[onclick$="Job('${CSS.escape(edit)}')"][data-perm="jobs:write"]`)?.click();
 }
 
 function applyJobFilters() {
