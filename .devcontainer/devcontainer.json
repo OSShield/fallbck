@@ -4,6 +4,8 @@
   "service": "dev",
   "workspaceFolder": "/workspaces/fallbck",
   "remoteUser": "vscode",
+  // Builds the new web UI (web/ui)
+  "features": { "ghcr.io/devcontainers/features/node:1": { "version": "26" } },
   // Codespaces: the first build and the full stack (Temporal, PBS, SQL Server) are
   // too much for the default 2-core machine. Local VS Code ignores this.
   "hostRequirements": { "cpus": 4, "memory": "16gb" },

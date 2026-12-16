@@ -1,0 +1,316 @@
+/* FallBCK — generated from tokens.json */
+:root, [data-theme="light"] {
+  --surface: #f2f2f3; /* Page ground everywhere: pages, headers, cards and dialogs share it. Frames are drawn with line, never with a second fill. */
+  --surface-field: #ffffff; /* Inside text inputs, selects and search fields, so fields read as places to type. */
+  --surface-raised: #e6e7e9; /* Neutral badges (agent, datastore) and inline code on surface. */
+  --surface-counter: #e2e3e5; /* Counters in tabs and filters, progress-bar tracks, loading skeletons. */
+  --surface-code: #1d2d3d; /* Code and log fields (install commands, run logs). Text on it uses ink-code. */
+  --surface-code-hover: #2c455d; /* Open or hovered step header inside a code field. */
+  --ink: #1d1f20; /* Body text and titles on surface (14.8:1 light, 14.4:1 dark). */
+  --ink-muted: #55585b; /* Secondary text, metadata, column labels and placeholders on surface (6.4:1 light, 7.7:1 dark). */
+  --ink-code: #f2f2f3; /* Text on surface-code. */
+  --ink-code-muted: #94bce3; /* Line numbers, durations and labels inside code fields (7.1:1 on surface-code). */
+  --ink-on-primary: #f2f2f3; /* Text and icons on primary buttons and filled status labels. */
+  --line: #c6c7c9; /* Hairlines: frame borders, row dividers, header and tab rules. Decorative only, never the only edge of a control. */
+  --line-control: #7a7c7f; /* Borders of inputs, selects, checkboxes, secondary buttons and choice cards (4.0:1 light, 4.8:1 dark: passes 3:1 for controls). */
+  --mark: #8b8c8d; /* The + registration marks at the corners of framed panels. Decorative. */
+  --accent-100: #eef6ff; /* Steel scale from the docs site. Lightest tint. */
+  --accent-200: #d6ebff; /* Steel scale. */
+  --accent-300: #b5d9fd; /* Steel scale. */
+  --accent-400: #94bce3; /* Steel scale. */
+  --accent-500: #5980a6; /* The docs accent. 3.7:1 on surface: bars, underlines and outlines only, never body text. */
+  --accent-700: #416180; /* Steel scale. Links and primary buttons in light. */
+  --accent-800: #2c455d; /* Steel scale. */
+  --accent-900: #1d2d3d; /* Steel scale. Darkest; code fields in light. */
+  --link: #416180; /* Links and text buttons (5.8:1 light, 11.1:1 dark). Underline links that sit inside sentences. */
+  --link-hover: #1d2d3d; /* Link hover. */
+  --primary: #416180; /* Primary button fill, selected segmented control, active tab underline, focus ring. */
+  --focus: #416180; /* 2px focus outline, 2px offset, on every focusable element. */
+  --tint: #eef6ff; /* Selected item ground: current menu item, chosen card, label badges, info alert. */
+  --tint-ink: #1d2d3d; /* Text on tint. */
+  --tint-line: #b5d9fd; /* Border of label and manual-trigger badges. */
+  --chart-ok: #5980a6; /* Successful runs in health strips and progress bars (3.7:1 light, 6.4:1 dark against surface). */
+  --chart-fail: #b3261e; /* Failed runs in charts, always drawn hatched so it differs by pattern too. */
+  --success: #2f6f4a; /* Succeeded and online: icons, status text, filled Online label (with ink-on-primary). */
+  --success-tint: #e8f2ec; /* Success alert ground. */
+  --warning: #7a5200; /* Running, partial, token warnings, update available: icons and text. */
+  --warning-tint: #fbf1dc; /* Warning alert ground; Scheduled trigger badge. */
+  --warning-line: #e2c886; /* Border of the Scheduled badge. */
+  --warning-ink: #5c3e00; /* Text on warning-tint badges. */
+  --danger: #b3261e; /* Failed and offline, destructive buttons, field errors, Danger zone border (5.8:1 light, 7.4:1 dark). */
+  --danger-tint: #f9e7e5; /* Error alert ground. */
+  --overlay: rgba(29, 31, 32, 0.55); /* Backdrop behind a confirmation dialog. */
+  --shadow-dialog: 0 12px 32px rgba(0, 0, 0, 0.25); /* Confirmation dialogs, the one element that floats. */
+  --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.2); /* Toasts. */
+}
+[data-theme="dark"] {
+  --surface: #16212c;
+  --surface-field: #0f1820;
+  --surface-raised: #22303d;
+  --surface-counter: #253341;
+  --surface-code: #0f1820;
+  --surface-code-hover: #1d2d3d;
+  --ink: #eef1f4;
+  --ink-muted: #a9b4bf;
+  --ink-code: #eef1f4;
+  --ink-code-muted: #94bce3;
+  --ink-on-primary: #0f1820;
+  --line: #34424f;
+  --line-control: #7d8d9c;
+  --mark: #6b7c8c;
+  --accent-100: #eef6ff;
+  --accent-200: #d6ebff;
+  --accent-300: #b5d9fd;
+  --accent-400: #94bce3;
+  --accent-500: #5980a6;
+  --accent-700: #416180;
+  --accent-800: #2c455d;
+  --accent-900: #1d2d3d;
+  --link: #b5d9fd;
+  --link-hover: #d6ebff;
+  --primary: #94bce3;
+  --focus: #94bce3;
+  --tint: #1d2d3d;
+  --tint-ink: #d6ebff;
+  --tint-line: #416180;
+  --chart-ok: #7fa6cc;
+  --chart-fail: #ff8f87;
+  --success: #7fd1a0;
+  --success-tint: #173326;
+  --warning: #e8b54a;
+  --warning-tint: #33280f;
+  --warning-line: #6b5317;
+  --warning-ink: #f0c674;
+  --danger: #ff8f87;
+  --danger-tint: #3a1a1a;
+  --overlay: rgba(8, 12, 16, 0.7);
+}
+:root {
+  --space-1: 4px; /* Icon to text, between badges. */
+  --space-2: 8px; /* Between buttons; badge row gap. */
+  --space-3: 12px; /* Between list-row columns; field label to input. */
+  --space-4: 16px; /* Panel and row padding; gaps inside a section. */
+  --space-5: 24px; /* Page padding; between sections in a column. */
+  --space-6: 32px; /* Between a side menu and its content; form page top padding. */
+  --space-7: 48px; /* Top padding of a welcome or empty page. */
+  --radius-none: 0px; /* Everything: buttons, fields, badges, panels, dialogs. The system is square. */
+  --radius-round: 50%; /* Only circular icons and spinners. */
+  --control-sm: 28px; /* Icon buttons in rows, the copy button. */
+  --control: 32px; /* Default button and input height on desktop. */
+  --control-lg: 36px; /* Primary call to action in a dialog or empty state. */
+  --touch: 44px; /* Minimum tap target on mobile and for icon-only buttons in headers. */
+  --header: 56px; /* Desktop top bar; mobile top bar is 52px, mobile tab bar 64px. */
+  --content-max: 1280px; /* Max width of list and detail pages. */
+  --form-max: 860px; /* Max width of a full-page form (New job, Add agent). */
+  --font-sans: Barlow, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-page-title: 600 34px/1.05 var(--font-display); /* One per page, uppercase. 40px on the first-run welcome; 24px in mobile headers. */
+  --text-section-title: 600 20px/1.2 var(--font-display); /* Section headings, uppercase. 24px for a Settings page heading. */
+  --text-panel-label: 600 15px/1.3 var(--font-display); /* Header strip of a framed panel and status-card labels, uppercase, ink-muted. */
+  --text-column-label: 600 13px/1.3 var(--font-display); /* List column headers, uppercase, ink-muted. */
+  --text-tab: 500 15px/1.3 var(--font-display); /* Main and page tabs, uppercase; 600 when current. */
+  --text-body: 400 15px/1.5 var(--font-sans); /* Default text. */
+  --text-body-strong: 600 15px/1.5 var(--font-sans); /* Item names in lists, field labels. */
+  --text-small: 400 13px/1.45 var(--font-sans); /* Metadata, hints, help text under fields. */
+  --text-badge: 400 12px/18px var(--font-sans); /* Badges and counters. */
+  --text-stat: 600 26px/1.2 var(--font-sans); /* Status-card value; the out-of part at 16px, weight 400, ink-muted. */
+  --text-code: 400 13px/1.65 var(--font-mono); /* Commands, logs, hostnames, endpoints and ids. */
+  --text-code-small: 400 12px/1.6 var(--font-mono); /* Ids and versions inside metadata. */
+}
+.page-title {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.panel-label {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.column-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.tab {
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.badge {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.stat {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.code-small {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow-latin-ext-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow-latin-ext-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow-latin-ext-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow-latin-ext-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("fonts/barlow-condensed-latin-ext-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("fonts/barlow-condensed-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("fonts/barlow-condensed-latin-ext-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("fonts/barlow-condensed-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
