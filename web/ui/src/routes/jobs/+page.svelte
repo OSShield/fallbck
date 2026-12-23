@@ -56,7 +56,7 @@
 			<Icon name="search" />
 			<input type="search" value={q} oninput={(e) => setQuery(e.currentTarget.value)} aria-label="Filter jobs" placeholder="Search or filter, e.g. is:failing" />
 		</label>
-		{#if can('jobs:write')}<a class="fb-btn fb-btn--primary" href="/onboarding">New backup job</a>{/if}
+		{#if can('jobs:write')}<a class="fb-btn fb-btn--primary" href="/ui/jobs/new">New backup job</a>{/if}
 	</div>
 	<p class="hints">Try {#each ['type:database', 'is:failing', 'label:prod'] as h (h)}<button type="button" onclick={() => setQuery(h)}>{h}</button>{/each}</p>
 </div>
@@ -85,7 +85,7 @@
 			<ul class="rows">{#each shown as job (job.id)}<JobRow {job} />{/each}</ul>
 			{#if !all.length}
 				<div class="pad"><div class="fb-empty"><strong>No backup jobs yet</strong><span class="fb-muted">A job says what to back up on an agent, where it goes and when.</span>
-					{#if can('jobs:write')}<a class="fb-btn fb-btn--primary" href="/onboarding">New backup job</a>{/if}</div></div>
+					{#if can('jobs:write')}<a class="fb-btn fb-btn--primary" href="/ui/jobs/new">New backup job</a>{/if}</div></div>
 			{:else if !shown.length}
 				<div class="pad"><div class="fb-empty"><strong>No jobs match <code>{q}</code></strong><button type="button" class="fb-btn" onclick={() => setQuery('')}>Clear filters</button></div></div>
 			{/if}

@@ -85,7 +85,7 @@ export interface Agent {
 }
 
 interface Disk { path: string; free_bytes: number }
-interface Profile { name: string }
+interface Profile { name: string; engine?: string }
 export interface Inventory {
 	uptime_seconds?: number;
 	profiles?: Profile[];

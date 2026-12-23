@@ -36,7 +36,7 @@
 
 	// Where to add things, until the forms exist here
 	const add = [
-		...(can('jobs:write') ? [['/onboarding', 'New backup job']] : []),
+		...(can('jobs:write') ? [['/ui/jobs/new', 'New backup job']] : []),
 		...(can('agents:enroll') ? [['/onboarding', 'Add agent']] : []),
 		...(can('targets:write') ? [['/targets', 'Add datastore']] : [])
 	];

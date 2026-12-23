@@ -69,8 +69,8 @@
 				{#if can('jobs:write')}
 					<section>
 						<h2 class="fb-display">Configuration</h2>
-						<p>Source, destination, schedule and labels are edited in the current UI for now.</p>
-						<a class="fb-btn" href="/jobs?edit={j.id}">Edit this job</a>
+						<p>Source, destination, schedule and labels.</p>
+						<a class="fb-btn" href="/ui/jobs/{j.id}/edit">Edit this job</a>
 					</section>
 				{/if}
 				<section>

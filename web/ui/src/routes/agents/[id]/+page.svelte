@@ -92,7 +92,7 @@
 			<h1><a class="fb-link" href="/ui/agents">Agents</a> / <strong>{a.hostname}</strong>
 				<span class="fb-pill pill-{up ? 'good' : 'fail'}">{up ? `Online · last heartbeat ${ago(a.last_seen_at, clock.now)}` : `Offline · last seen ${ago(a.last_seen_at, clock.now)}`}</span></h1>
 			<div class="actions">
-				{#if can('jobs:write')}<a class="fb-btn fb-btn--primary" href="/onboarding?agent={a.id}"><Icon name="plus" size={14} />New backup job</a>{/if}
+				{#if can('jobs:write')}<a class="fb-btn fb-btn--primary" href="/ui/jobs/new?agent={a.id}"><Icon name="plus" size={14} />New backup job</a>{/if}
 			</div>
 		</div>
 		<nav class="fb-tabs" aria-label={a.hostname}>
@@ -171,7 +171,7 @@
 					{#if a.update_error}<div class="fb-alert fb-alert--danger"><span class="fb-alert__icon"><Icon name="fail" size={18} /></span><div class="grow"><strong>The last update failed</strong><br />{a.update_error}</div></div>{/if}
 					{#if can('jobs:read')}
 						<section class="fb-frame">
-							<div class="fb-frame__head"><h2 class="fb-frame__title">Backup jobs on this agent</h2>{#if can('jobs:write')}<a class="fb-link" href="/onboarding?agent={a.id}">Add a job</a>{/if}</div>
+							<div class="fb-frame__head"><h2 class="fb-frame__title">Backup jobs on this agent</h2>{#if can('jobs:write')}<a class="fb-link" href="/ui/jobs/new?agent={a.id}">Add a job</a>{/if}</div>
 							<ul class="rows">{#each jobs as job (job.id)}<JobRow {job} compact />{/each}</ul>
 							{#if lists.jobs.data && !jobs.length}<div class="pad"><div class="fb-empty"><strong>Nothing is backed up from here yet</strong></div></div>{/if}
 						</section>

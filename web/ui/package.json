@@ -9,7 +9,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "check": "svelte-kit sync && svelte-check --fail-on-warnings",
-    "test": "node --test src/lib/*.test.ts"
+    "test": "node --test 'src/lib/**/*.test.ts'"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",
