@@ -17,6 +17,16 @@ FALLBCK_URL=http://localhost:8080 npm run dev  # or: hot reload against a runnin
 npm run check && npm test
 ```
 
+To build what we release, use [Task](https://taskfile.dev). Leave out a filter and you get everything it would match:
+
+```bash
+task build                                         # every binary for every platform, into bin/<os>/<arch>/
+task build BINARY=agent GOOS=windows GOARCH=amd64  # just the one
+task build-docker BINARY=server GOARCH=amd64       # the binary and its image, fallbck/server:<version>-amd64
+```
+
+`BINARY` is `server`, `agent`, `k8s-agent` or `ctl`. The images are Linux only, and an image for another architecture than your own needs QEMU/binfmt on the host. `task` on its own lists the rest.
+
 Some things are best tested against a real PBS instance - e.g. whether `proxmox-backup-client` restores what the agent encrypted, whether dedup and incremental reuse hold up. The `pbse2e` tests start a throwaway [ephemeral-pbs](https://github.com/osshield/ephemeral-pbs) container per package (needs Docker) and run the agent activity through the tunnel against it:
 
 ```bash

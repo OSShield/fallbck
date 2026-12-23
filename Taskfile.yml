@@ -1,0 +1,120 @@
+# https://taskfile.dev. `task` lists what there is.
+version: "3"
+
+set: [errexit, nounset, pipefail]
+
+vars:
+  # What gets released, as binary/GOOS/GOARCH. Keep in step with .goreleaser.yml
+  TARGETS: >-
+    server/linux/amd64 server/linux/arm64
+    agent/linux/amd64 agent/linux/arm64
+    agent/windows/amd64 agent/windows/arm64
+    agent/darwin/amd64 agent/darwin/arm64
+    k8s-agent/linux/amd64 k8s-agent/linux/arm64
+    ctl/linux/amd64
+  VERSION:
+    sh: v=$(git describe --tags --always --dirty); echo "${v#v}"
+
+tasks:
+  default:
+    silent: true
+    cmds: [task --list]
+
+  build:
+    desc: Build binaries into bin/<os>/<arch>/. Narrow it with BINARY=server|agent|k8s-agent|ctl, GOOS= and GOARCH=
+    vars:
+      BINARY: '{{.BINARY | default "*"}}'
+      GOOS: '{{.GOOS | default "*"}}'
+      GOARCH: '{{.GOARCH | default "*"}}'
+    preconditions:
+      - &known
+        sh: for t in {{.TARGETS}}; do case "$t" in {{.BINARY}}/{{.GOOS}}/{{.GOARCH}}) exit 0 ;; esac; done; exit 1
+        msg: "Nothing to build for {{.BINARY}}/{{.GOOS}}/{{.GOARCH}}. There is: {{.TARGETS}}"
+    cmds:
+      - task: ui
+        if: case server in {{.BINARY}}) ;; *) exit 1 ;; esac
+      - silent: true
+        cmd: |
+          for t in {{.TARGETS}}; do
+            case "$t" in {{.BINARY}}/{{.GOOS}}/{{.GOARCH}}) ;; *) continue ;; esac
+            name=fallbck-${t%%/*} platform=${t#*/} ext=
+            case "$platform" in windows/*) ext=.exe ;; esac
+            echo "bin/$platform/$name$ext"
+            CGO_ENABLED=0 GOOS=${platform%/*} GOARCH=${platform#*/} go build -trimpath \
+              -ldflags "-s -w -X main.ServerVersion={{.VERSION}} -X main.AgentVersion={{.VERSION}}" \
+              -o "bin/$platform/$name$ext" "./cmd/$name"
+          done
+
+  build-docker:
+    desc: Build Linux binaries and their images, fallbck/<binary>:<version>-<arch>. Takes BINARY= and GOARCH= like build
+    vars:
+      BINARY: '{{.BINARY | default "*"}}'
+      GOOS: '{{.GOOS | default "linux"}}'
+      GOARCH: '{{.GOARCH | default "*"}}'
+    preconditions:
+      - sh: '[ "{{.GOOS}}" = linux ]'
+        msg: Images are Linux only
+      - *known
+    cmds:
+      - task: build
+        vars: { BINARY: "{{.BINARY}}", GOOS: linux, GOARCH: "{{.GOARCH}}" }
+      - silent: true
+        cmd: |
+          for t in {{.TARGETS}}; do
+            case "$t" in {{.BINARY}}/linux/{{.GOARCH}}) ;; *) continue ;; esac
+            name=${t%%/*} arch=${t##*/}
+            image() { # tag suffix, then extra docker arguments
+              tag=fallbck/$name:{{.VERSION}}$1-$arch; shift
+              echo "$tag"
+              docker build --platform "linux/$arch" -f "Dockerfile.$name" -t "$tag" "$@" bin
+            }
+            case "$name" in
+              agent) image "" --target=slim; image -tools --target=tools ;;
+              *) image "" ;;
+            esac
+          done
+
+  ui:
+    desc: Build the web UI that gets embedded in the server
+    deps: [ui-deps]
+    dir: web/ui
+    sources: [src/**/*, static/**/*, package-lock.json, "*.ts", tsconfig.json]
+    generates: [build/index.html]
+    cmds: [npm run build]
+
+  ui-deps:
+    internal: true
+    dir: web/ui
+    sources: [package-lock.json]
+    generates: [node_modules/.package-lock.json]
+    cmds: [npm ci]
+
+  release:
+    desc: Release everything (release-binaries, then release-helm). Needs BVERSION=1.2.3
+    requires: { vars: [BVERSION] }
+    cmds:
+      - task: release-binaries
+        vars: { BVERSION: "{{.BVERSION}}" }
+      - task: release-helm
+        vars: { BVERSION: "{{.BVERSION}}" }
+
+  release-binaries:
+    desc: Tag, build and publish binaries, packages and images, then push the tag. Needs BVERSION=1.2.3
+    requires: { vars: [BVERSION] }
+    dotenv: [.env]
+    preconditions: &tokens
+      - sh: '[ -n "${GITHUB_TOKEN:-}${GITEA_TOKEN:-}" ]'
+        msg: Set GITHUB_TOKEN or GITEA_TOKEN, in the environment or in .env
+    cmds:
+      - git tag -a "v{{.BVERSION}}" -m "Release v{{.BVERSION}}"
+      - goreleaser release --clean
+      - git push github main "v{{.BVERSION}}"
+
+  release-helm:
+    desc: Package and push the Helm chart. Needs BVERSION=1.2.3
+    requires: { vars: [BVERSION] }
+    dotenv: [.env]
+    preconditions: *tokens
+    cmds:
+      - helm package deploy/helm/fallbck-k8s-agent --version "{{.BVERSION}}" --app-version "{{.BVERSION}}"
+      - helm push "fallbck-k8s-agent-{{.BVERSION}}.tgz" oci://cr.osshield.eu/helm
