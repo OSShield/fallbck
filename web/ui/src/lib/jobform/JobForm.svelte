@@ -108,7 +108,7 @@
 		<label class="fb-field grow">Job name&nbsp;*<input class="fb-input" bind:value={job.name} required maxlength="200" placeholder="web-01 nightly" /></label>
 	</div>
 	{#if !editing && can('agents:enroll')}
-		<p class="fb-field__hint">Agent not listed? <a class="fb-link" href="/onboarding">Add an agent</a> first.</p>
+		<p class="fb-field__hint">Agent not listed? <a class="fb-link" href="/ui/agents/new">Add an agent</a> first.</p>
 	{/if}
 
 	<section>

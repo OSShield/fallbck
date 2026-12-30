@@ -68,8 +68,8 @@
 	// A fresh install, as far as this user can tell, gets the three steps instead of empty panels
 	const steps = $derived([
 		{ done: targets.length > 0, title: 'Connect a datastore', text: 'A Proxmox Backup Server datastore and an API token with Datastore.Backup.', href: '/targets', action: 'Add datastore', ok: can('targets:write') },
-		{ done: agents.length > 0, title: 'Add an agent', text: 'Install the agent on a host you want to back up. It dials out to this server; no ports to open.', href: '/onboarding', action: 'Add agent', ok: can('agents:enroll') },
-		{ done: (lists.jobs.data ?? []).length > 0, title: 'Create a backup job', text: 'Pick what to back up on the agent, where it goes and when it runs.', href: '/onboarding', action: 'New backup job', ok: can('jobs:write') }
+		{ done: agents.length > 0, title: 'Add an agent', text: 'Install the agent on a host you want to back up. It dials out to this server; no ports to open.', href: '/ui/agents/new', action: 'Add agent', ok: can('agents:enroll') },
+		{ done: (lists.jobs.data ?? []).length > 0, title: 'Create a backup job', text: 'Pick what to back up on the agent, where it goes and when it runs.', href: '/ui/jobs/new', action: 'New backup job', ok: can('jobs:write') }
 	]);
 	const done = $derived(steps.filter((s) => s.done).length);
 	const loaded = $derived(!!lists.agents.data && !!lists.jobs.data && !!lists.targets.data);
@@ -103,8 +103,8 @@
 			<p>{#if !cards.length}&nbsp;{:else if attention.length}{attention.length} item{attention.length === 1 ? ' needs' : 's need'} attention.{:else}Everything looks fine.{/if}</p>
 		</div>
 		<div class="actions">
-			{#if can('agents:enroll')}<a class="fb-btn" href="/onboarding">Add agent</a>{/if}
-			{#if can('jobs:write')}<a class="fb-btn fb-btn--primary" href="/onboarding">New backup job</a>{/if}
+			{#if can('agents:enroll')}<a class="fb-btn" href="/ui/agents/new">Add agent</a>{/if}
+			{#if can('jobs:write')}<a class="fb-btn fb-btn--primary" href="/ui/jobs/new">New backup job</a>{/if}
 		</div>
 	</div>
 

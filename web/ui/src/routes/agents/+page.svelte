@@ -46,7 +46,7 @@
 			<Icon name="search" />
 			<input type="search" value={q} oninput={(e) => setQuery(e.currentTarget.value)} aria-label="Filter agents" placeholder="Search  can:database label:team=web" />
 		</label>
-		{#if can('agents:enroll')}<a class="fb-btn fb-btn--primary" href="/onboarding">Add agent</a>{/if}
+		{#if can('agents:enroll')}<a class="fb-btn fb-btn--primary" href="/ui/agents/new">Add agent</a>{/if}
 	</div>
 </div>
 
@@ -91,7 +91,7 @@
 			</ul>
 			{#if !all.length}
 				<div class="pad"><div class="fb-empty"><strong>No agents yet</strong><span class="fb-muted">Install the agent on a host you want to back up.</span>
-					{#if can('agents:enroll')}<a class="fb-btn fb-btn--primary" href="/onboarding">Add agent</a>{/if}</div></div>
+					{#if can('agents:enroll')}<a class="fb-btn fb-btn--primary" href="/ui/agents/new">Add agent</a>{/if}</div></div>
 			{:else if !shown.length}
 				<div class="pad"><div class="fb-empty"><strong>No agents match <code>{q}</code></strong><button type="button" class="fb-btn" onclick={() => setQuery('')}>Clear filters</button></div></div>
 			{/if}
