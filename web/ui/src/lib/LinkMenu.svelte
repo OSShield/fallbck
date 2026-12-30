@@ -1,12 +1,11 @@
-<!-- Links to pages, grouped; some only exist in the current UI so far -->
+<!-- The side menu as a page of its own, for phones -->
 <script lang="ts">
-	import { can } from './api';
 	import Icon from './Icon.svelte';
-	let { groups }: { groups: [group: string, links: [href: string, label: string, about: string, perm: string][]][] } = $props();
-	const visible = $derived(groups.map(([g, links]) => [g, links.filter((l) => !l[3] || can(l[3]))] as const).filter(([, links]) => links.length));
+	import { visible, type Group } from './settings.ts';
+	let { groups }: { groups: Group[] } = $props();
 </script>
 
-{#each visible as [group, links] (group)}
+{#each visible(groups) as [group, links] (group)}
 	<section class="fb-frame narrow-page">
 		<div class="fb-frame__head"><h2 class="fb-frame__title">{group}</h2></div>
 		<ul class="rows">

@@ -7,7 +7,7 @@
 	import { dateTime, labelText, parseLabels } from '#lib/format.ts';
 	import { install, platforms, type Platform } from '#lib/install.ts';
 	import Check from '#lib/jobform/Check.svelte';
-	import { Live, lists, notify } from '#lib/live.svelte.ts';
+	import { copy, Live, lists } from '#lib/live.svelte.ts';
 
 	interface Token { id: string; raw_token?: string; expires_at: string; agent_id?: string; agent_hostname?: string }
 
@@ -48,15 +48,6 @@
 			error = e as ApiError;
 		}
 		busy = false;
-	}
-
-	async function copy(text: string) {
-		try {
-			await navigator.clipboard.writeText(text);
-			notify('Copied');
-		} catch {
-			notify("The browser didn't allow copying; select the text instead", { error: true });
-		}
 	}
 </script>
 

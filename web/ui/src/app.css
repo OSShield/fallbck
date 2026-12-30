@@ -200,7 +200,7 @@ dialog::backdrop { background: var(--overlay); }
 	.phone-title a { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -14px; color: var(--ink); }
 	.page { gap: 16px; padding: 16px 16px 84px; }
 	.page > .head:not(.detail) h1:not(:has(svg)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-	.head:has(> h1:only-child) { position: absolute; }
+	.head:not(.detail):has(> h1:only-child) { position: absolute; }
 	.head h1 { font-size: 28px; }
 	.fb-row { gap: 10px; padding: 12px; }
 	.fb-row__status { width: 20px; }
@@ -249,11 +249,17 @@ button.fb-link { padding: 0; border: 0; background: none; font: inherit; cursor:
 .jobform .fields { display: contents; }
 .jobform ol { padding-left: 20px; }
 
-/* Sources */
+/* Sources and Settings */
 .with-menu { display: flex; align-items: flex-start; gap: 32px; }
 .with-menu > nav { flex: 0 0 220px; }
 .with-menu > .grow { display: flex; flex-direction: column; gap: 16px; }
 td .badges:not(:empty) { margin-top: 4px; }
+.actions.end { justify-content: flex-end; }
+.with-menu > .grow > * { min-width: 0; }
+.with-menu .head > div:first-child { flex: 1 1 300px; }
+td > code { word-break: break-word; }
+td.nowrap > code { white-space: nowrap; }
+th.when { min-width: 120px; }
 @media (max-width: 900px) {
 	.with-menu > nav, .wide-cell { display: none; }
 }

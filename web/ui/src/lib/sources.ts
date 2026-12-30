@@ -1,4 +1,5 @@
 import { can } from './api.ts';
+import type { Group } from './settings.ts';
 import type { KindName } from './sources/payload.ts';
 
 /** What jobs back up besides the agent's own host; key is the page below /ui/sources */
@@ -34,8 +35,8 @@ export const kinds: Record<KindName, { api: string; perm: string; title: string;
 
 export const readable = () => (Object.keys(kinds) as KindName[]).filter((k) => can(`${kinds[k].perm}:read`));
 
-export const sourceLinks: [string, [string, string, string, string][]] = [
-	'Sources',
+export const sourceLinks: Group = [
+	'Connections',
 	Object.entries(kinds).map(([k, v]) => [`/ui/sources/${k}`, v.title, v.about, `${v.perm}:read`])
 ];
 

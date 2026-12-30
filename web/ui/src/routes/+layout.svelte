@@ -8,6 +8,7 @@
 	import Icon, { type IconName } from '#lib/Icon.svelte';
 	import { act, clock, Live, lists, startLive, toast } from '#lib/live.svelte.ts';
 	import { ago } from '#lib/format.ts';
+	import { firstSetting } from '#lib/settings.ts';
 	import { readable } from '#lib/sources.ts';
 
 	let { children } = $props();
@@ -35,11 +36,11 @@
 	const user = me.name || me.email || me.subject;
 	const initials = user.split(/[\s.@_-]+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
 
-	// Where to add things, until the forms exist here
+	// Where to add things
 	const add = [
 		...(can('jobs:write') ? [['/ui/jobs/new', 'New backup job']] : []),
 		...(can('agents:enroll') ? [['/ui/agents/new', 'Add agent']] : []),
-		...(can('targets:write') ? [['/targets', 'Add datastore']] : [])
+		...(can('targets:write') ? [['/ui/settings/datastores/new', 'Add datastore']] : [])
 	];
 
 	let search = $state('');
@@ -92,8 +93,9 @@
 
 <svelte:window onkeydown={keys} onclick={click} />
 
+<!-- With the counter it's the wide header, where these two open their first page; on phones they're menus -->
 {#snippet tabLink([key, label, icon, , count]: (typeof tabs)[number], counter: boolean)}
-	<a class="fb-tab" href="/ui/{key === 'sources' ? `sources/${readable()[0]}` : key}" aria-current={path[0] === key ? 'page' : undefined}>
+	<a class="fb-tab" href={counter && key === 'sources' ? `/ui/sources/${readable()[0]}` : counter && key === 'settings' ? firstSetting() : `/ui/${key}`} aria-current={path[0] === key ? 'page' : undefined}>
 		<Icon name={icon} />{label}{#if counter && count !== undefined}<span class="fb-counter">{count}</span>{/if}
 	</a>
 {/snippet}

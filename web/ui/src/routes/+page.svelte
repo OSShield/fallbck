@@ -27,7 +27,7 @@
 				['Agents', agents.length - offline.length, agents.length, 'online', '/ui/agents', !!lists.agents.data],
 				['Sources', jobs.length - failing.length, jobs.length, 'healthy', '/ui/jobs', !!lists.jobs.data],
 				['Successful runs, 24h', day.completed ?? 0, ended, 'succeeded', '/ui/runs', !!stats.data],
-				['Datastores', targets.length - badTargets.length, targets.length, 'healthy', '/targets', !!lists.targets.data]
+				['Datastores', targets.length - badTargets.length, targets.length, 'healthy', '/ui/settings/datastores', !!lists.targets.data]
 			] as const
 		).filter((c) => c[5])
 	);
@@ -55,7 +55,7 @@
 		}),
 		...badTargets.map((t) => {
 			const [title, text] = tokenProblems[t.token_check!.status] ?? ["couldn't be checked", t.token_check!.error ?? ''];
-			return { key: t.id, status: 'warning', title: `${t.name} ${title}`, text, href: '/targets', link: 'Open datastore' };
+			return { key: t.id, status: 'warning', title: `${t.name} ${title}`, text, href: `/ui/settings/datastores/${t.id}`, link: 'Open datastore' };
 		})
 	]);
 
@@ -67,7 +67,7 @@
 
 	// A fresh install, as far as this user can tell, gets the three steps instead of empty panels
 	const steps = $derived([
-		{ done: targets.length > 0, title: 'Connect a datastore', text: 'A Proxmox Backup Server datastore and an API token with Datastore.Backup.', href: '/targets', action: 'Add datastore', ok: can('targets:write') },
+		{ done: targets.length > 0, title: 'Connect a datastore', text: 'A Proxmox Backup Server datastore and an API token with Datastore.Backup.', href: '/ui/settings/datastores/new', action: 'Add datastore', ok: can('targets:write') },
 		{ done: agents.length > 0, title: 'Add an agent', text: 'Install the agent on a host you want to back up. It dials out to this server; no ports to open.', href: '/ui/agents/new', action: 'Add agent', ok: can('agents:enroll') },
 		{ done: (lists.jobs.data ?? []).length > 0, title: 'Create a backup job', text: 'Pick what to back up on the agent, where it goes and when it runs.', href: '/ui/jobs/new', action: 'New backup job', ok: can('jobs:write') }
 	]);

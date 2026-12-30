@@ -2,9 +2,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { api, ApiError, can } from '#lib/api.ts';
+	import Code from '#lib/Code.svelte';
 	import ConfirmDelete from '#lib/ConfirmDelete.svelte';
 	import ErrorBox from '#lib/ErrorBox.svelte';
-	import { labelText, parseLabels } from '#lib/format.ts';
+	import LabelsField from '#lib/LabelsField.svelte';
 	import { act, notify } from '#lib/live.svelte.ts';
 	import { kinds } from '#lib/sources.ts';
 	import GitFields from './Git.svelte';
@@ -23,7 +24,6 @@
 	let s = $state(structuredClone(saved));
 	const dirty = $derived(JSON.stringify(s) !== JSON.stringify(saved));
 
-	let labelsText = $state<string>();
 	let busy = $state(false);
 	let error = $state<ApiError>();
 	let confirmDelete = $state<ConfirmDelete>();
@@ -32,7 +32,6 @@
 	function reset(record: object) {
 		saved = fromRecord(key, record);
 		s = structuredClone(saved);
-		labelsText = undefined;
 	}
 
 	async function save(e: SubmitEvent) {
@@ -97,14 +96,6 @@
 	});
 
 	const command = $derived(key === 'remotes' && s.id ? remoteTestCommand(saved as Remote) : '');
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(command);
-			notify('Copied');
-		} catch {
-			notify("The browser didn't allow copying; select the text instead", { error: true });
-		}
-	}
 </script>
 
 <div class="head detail"><h1><a class="fb-link" href="/ui/sources/{key}">{kind.title}</a> / <strong>{saved.id ? saved.name : `Add ${kind.item}`}</strong></h1></div>
@@ -118,12 +109,8 @@
 				{#if key === 'tenants'}<TenantFields bind:s={s as Tenant} />
 				{:else if key === 'git'}<GitFields bind:s={s as Git} />
 				{:else}<RemoteFields bind:s={s as Remote} />{/if}
+				<LabelsField bind:value={s.labels} hint="They decide who can see and use this {kind.item}; you can only set labels inside your own access scope." />
 			{/key}
-			<label class="fb-field">Labels
-				<input class="fb-input fb-input--mono" placeholder="team=web env=prod"
-					bind:value={() => labelsText ?? Object.entries(s.labels).map(labelText).join(' '), (v) => { labelsText = v; s.labels = parseLabels(v); }} />
-				<span class="fb-field__hint">key=value, separated by spaces. They decide who can see and use this {kind.item}; you can only set labels inside your own access scope.</span>
-			</label>
 		</section>
 	</fieldset>
 	{#if error}<ErrorBox {error} />{/if}
@@ -139,10 +126,7 @@
 			<h2 class="fb-display">Test</h2>
 			{#if command}
 				<p class="fb-muted">The server never connects to remote storage, only agents do. Run this on the agent that will do the backup. Every run checks access too, before it reads anything.</p>
-				<div class="fb-code">
-					<div class="fb-code__bar"><span>shell</span><button type="button" class="fb-code__copy" onclick={copy}>Copy</button></div>
-					<pre>{command}</pre>
-				</div>
+				<Code text={command} />
 				{#if (saved as Remote).auth_method !== 'agent'}<p class="small">This makes a temporary profile, so enter the same credential as here. Remove it afterwards with <code>fallbck-agent remote profile delete --name test</code>.</p>{/if}
 			{:else if untestable}
 				<p class="fb-muted">{untestable}</p>

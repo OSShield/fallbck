@@ -149,5 +149,14 @@ export async function act<T>(fn: () => Promise<T>): Promise<T | undefined> {
 	}
 }
 
+export async function copy(text: string) {
+	try {
+		await navigator.clipboard.writeText(text);
+		notify('Copied');
+	} catch {
+		notify("The browser didn't allow copying; select the text instead", { error: true });
+	}
+}
+
 /** The lists most pages need, loaded once by the root layout and kept current */
 export const lists = {} as { agents: Live<Agent[]>; jobs: Live<Job[]>; targets: Live<Target[]> };

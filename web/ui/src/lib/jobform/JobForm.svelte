@@ -151,7 +151,7 @@
 					These are set on the datastore.
 				</span>
 			{:else if targets.length === 0}
-				<span class="fb-field__hint">No datastores yet. {#if can('targets:write')}<a class="fb-link" href="/targets">Add one</a> first.{/if}</span>
+				<span class="fb-field__hint">No datastores yet. {#if can('targets:write')}<a class="fb-link" href="/ui/settings/datastores/new">Add one</a> first.{/if}</span>
 			{/if}
 		</label>
 		<fieldset class="group">

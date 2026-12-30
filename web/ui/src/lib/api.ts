@@ -1,20 +1,26 @@
 import type { Labels } from './format.ts';
+import type { TokenCheck } from './settings/payload.ts';
 
 export class ApiError extends Error {
 	status: number;
 	/** Shown next to errors, so they can be found in the server log */
 	requestId: string;
-	constructor(message: string, status = 0, requestId = '') {
+	/** The whole answer, for errors that say more than a message */
+	data: any;
+	constructor(message: string, status = 0, requestId = '', data: any = null) {
 		super(message);
 		this.status = status;
 		this.requestId = requestId;
+		this.data = data;
 	}
 }
 
 /** The server's clock minus this browser's, so a wrong local clock doesn't turn agents offline */
 export const server = { skew: 0 };
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+interface Init { method?: string; body?: unknown }
+
+async function request(path: string, init: Init): Promise<Response> {
 	let resp: Response;
 	try {
 		resp = await fetch('/api/v1' + path, {
@@ -31,9 +37,21 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 	}
 	const date = Date.parse(resp.headers.get('Date') ?? '');
 	if (date) server.skew = date - Date.now();
+	if (resp.ok) return resp;
 	const data = await resp.json().catch(() => null);
-	if (!resp.ok) throw new ApiError(data?.error ?? `The server answered ${resp.status}`, resp.status, resp.headers.get('X-Request-Id') ?? '');
-	return data;
+	throw new ApiError(data?.error ?? `The server answered ${resp.status}`, resp.status, resp.headers.get('X-Request-Id') ?? '', data);
+}
+
+export const api = async <T>(path: string, init: Init = {}): Promise<T> => (await request(path, init)).json().catch(() => null);
+
+/** Saves the answer as a file, under the name the server gives it */
+export async function download(path: string, init: Init = {}) {
+	const resp = await request(path, init);
+	const a = document.createElement('a');
+	a.href = URL.createObjectURL(await resp.blob());
+	a.download = resp.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'fallbck-download';
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 export interface Me {
@@ -165,7 +183,10 @@ export interface Target {
 	pxar_format: string;
 	encryption_mode: string;
 	key_ring_name?: string;
-	token_check: null | { status: string; error?: string; findings?: { path: string; problem: string }[]; usage?: { total: number; used: number } };
+	key_ring_id?: string;
+	key_fingerprint?: string;
+	labels: Labels;
+	token_check: null | TokenCheck;
 }
 
 export const jobTypes: Record<string, string> = {
