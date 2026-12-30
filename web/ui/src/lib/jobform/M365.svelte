@@ -21,7 +21,7 @@
 				<option value="">Choose a tenant</option>
 				{#each tenants.data ?? [] as t (t.id)}<option value={t.id}>{t.name} ({t.tenant_id})</option>{/each}
 			</select>
-			{#if tenants.data?.length === 0}<span class="fb-field__hint">No tenants yet. {#if can('tenants:write')}<a class="fb-link" href="/tenants">Add one</a> first.{/if}</span>{/if}
+			{#if tenants.data?.length === 0}<span class="fb-field__hint">No tenants yet. {#if can('tenants:write')}<a class="fb-link" href="/ui/sources/tenants/new">Add one</a> first.{/if}</span>{/if}
 		</label>
 		{#if agentAuth}
 			<label class="fb-field">Credential profile on the agent&nbsp;*<input class="fb-input" bind:value={c.profile} required placeholder="contoso" /><span class="fb-field__hint">This tenant keeps its credential on the agents.</span></label>

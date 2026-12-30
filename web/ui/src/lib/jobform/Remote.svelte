@@ -29,7 +29,7 @@
 				<option value="">Choose a remote</option>
 				{#each remotes.data ?? [] as r (r.id)}<option value={r.id}>{r.name} ({r.backend})</option>{/each}
 			</select>
-			{#if remotes.data?.length === 0}<span class="fb-field__hint">No remotes yet. {#if can('remotes:write')}<a class="fb-link" href="/remotes">Add one</a> first.{/if}</span>{/if}
+			{#if remotes.data?.length === 0}<span class="fb-field__hint">No remotes yet. {#if can('remotes:write')}<a class="fb-link" href="/ui/sources/remotes/new">Add one</a> first.{/if}</span>{/if}
 		</label>
 		<p class="fb-field__hint">Read-only: nothing is ever written to the remote. Unchanged objects are reused in PBS on later runs.</p>
 		<Lines bind:value={c.roots} label={rootLabel} rows={3} placeholder={'photos\narchive/2026'} hint={'One per line. ' + rootHint} />

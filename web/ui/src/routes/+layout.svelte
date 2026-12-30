@@ -8,6 +8,7 @@
 	import Icon, { type IconName } from '#lib/Icon.svelte';
 	import { act, clock, Live, lists, startLive, toast } from '#lib/live.svelte.ts';
 	import { ago } from '#lib/format.ts';
+	import { readable } from '#lib/sources.ts';
 
 	let { children } = $props();
 	const { me } = session;
@@ -92,7 +93,7 @@
 <svelte:window onkeydown={keys} onclick={click} />
 
 {#snippet tabLink([key, label, icon, , count]: (typeof tabs)[number], counter: boolean)}
-	<a class="fb-tab" href="/ui/{key}" aria-current={path[0] === key ? 'page' : undefined}>
+	<a class="fb-tab" href="/ui/{key === 'sources' ? `sources/${readable()[0]}` : key}" aria-current={path[0] === key ? 'page' : undefined}>
 		<Icon name={icon} />{label}{#if counter && count !== undefined}<span class="fb-counter">{count}</span>{/if}
 	</a>
 {/snippet}

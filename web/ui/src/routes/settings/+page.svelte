@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head><title>Settings | FallBCK</title></svelte:head>
-<div class="head"><div><h1 class="fb-display">Settings</h1><p>These open in the current UI for now.</p></div></div>
+<div class="head"><div><h1 class="fb-display">Settings</h1><p>Everything but the sources opens in the current UI for now.</p></div></div>
 <LinkMenu
 	groups={[
 		sourceLinks,

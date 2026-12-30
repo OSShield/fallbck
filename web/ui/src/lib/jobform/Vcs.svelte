@@ -27,7 +27,7 @@
 				<option value="">Choose a connection</option>
 				{#each connections.data ?? [] as x (x.id)}<option value={x.id}>{x.name} ({names[x.provider] ?? x.provider}, {x.base_url})</option>{/each}
 			</select>
-			{#if connections.data?.length === 0}<span class="fb-field__hint">No connections yet. {#if can('connections:write')}<a class="fb-link" href="/vcs">Add one</a> first.{/if}</span>{/if}
+			{#if connections.data?.length === 0}<span class="fb-field__hint">No connections yet. {#if can('connections:write')}<a class="fb-link" href="/ui/sources/git/new">Add one</a> first.{/if}</span>{/if}
 		</label>
 		<p class="fb-field__hint">The agent keeps a mirror of every repository and fetches only what changed. Needs git 2.31 or newer on the agent, and git-lfs for LFS.</p>
 

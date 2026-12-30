@@ -199,7 +199,7 @@ dialog::backdrop { background: var(--overlay); }
 	.phone-title img { height: 20px; }
 	.phone-title a { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -14px; color: var(--ink); }
 	.page { gap: 16px; padding: 16px 16px 84px; }
-	.head:not(.detail) h1:not(:has(svg)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.page > .head:not(.detail) h1:not(:has(svg)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 	.head:has(> h1:only-child) { position: absolute; }
 	.head h1 { font-size: 28px; }
 	.fb-row { gap: 10px; padding: 12px; }
@@ -246,3 +246,14 @@ button.fb-link { padding: 0; border: 0; background: none; font: inherit; cursor:
 .advanced { padding-top: 12px; border-top: 1px solid var(--line); }
 .advanced > summary { color: var(--link); font-weight: 600; cursor: pointer; }
 .advanced[open] { display: flex; flex-direction: column; gap: 16px; }
+.jobform .fields { display: contents; }
+.jobform ol { padding-left: 20px; }
+
+/* Sources */
+.with-menu { display: flex; align-items: flex-start; gap: 32px; }
+.with-menu > nav { flex: 0 0 220px; }
+.with-menu > .grow { display: flex; flex-direction: column; gap: 16px; }
+td .badges:not(:empty) { margin-top: 4px; }
+@media (max-width: 900px) {
+	.with-menu > nav, .wide-cell { display: none; }
+}

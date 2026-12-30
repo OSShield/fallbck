@@ -1,4 +1,4 @@
-<!-- Pages that only exist in the current UI so far -->
+<!-- Links to pages, grouped; some only exist in the current UI so far -->
 <script lang="ts">
 	import { can } from './api';
 	import Icon from './Icon.svelte';
