@@ -47,6 +47,7 @@ type UIHandler struct {
 	deps   Deps
 
 	temporalProxy http.Handler
+	newUI         http.Handler // nil: not built
 	cookieOpts    auth.CookieOptions
 }
 
@@ -62,6 +63,7 @@ func NewUIHandler(database *db.DB, cfg *config.ServerConfig, deps Deps) *UIHandl
 		DB:         database,
 		Config:     cfg,
 		deps:       deps,
+		newUI:      newUI(),
 		cookieOpts: auth.CookieOptions{Secure: cfg.PublicURLIsHTTPS()},
 	}
 	if deps.TemporalUI != nil {
@@ -102,6 +104,12 @@ func (u *UIHandler) RegisterRoutes(r chi.Router) {
 			http.Redirect(w, r, "/dashboard", http.StatusFound)
 		})
 		r.With(auth.RequireAny).Get("/dashboard", u.HandleDashboard)
+		if u.newUI != nil {
+			r.Get("/ui", func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, "/ui/", http.StatusFound)
+			})
+			r.With(auth.RequireAny).Handle("/ui/*", u.newUI)
+		}
 		r.With(need(auth.PermAgentsRead)).Get("/agents", u.HandleAgents)
 		r.With(need(auth.PermAgentsRead)).Get("/agents/{id}", u.HandleAgentDetail)
 		r.With(auth.RequireAnyPerm(auth.PermAgentsEnroll, auth.PermJobsWrite)).Get("/onboarding", u.HandleOnboarding)
@@ -155,6 +163,17 @@ func ClientIP(trustedProxies []string) func(http.Handler) http.Handler {
 			direct.ServeHTTP(w, r)
 		})
 	}
+}
+
+// RequestIDHeader tells the client the request's ID, which the new UI shows next to
+// errors so they can be found in the server log. Only the part after the "/": the rest
+// is the server's host name.
+func RequestIDHeader(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := middleware.GetReqID(r.Context())
+		w.Header().Set("X-Request-Id", id[strings.LastIndex(id, "/")+1:])
+		next.ServeHTTP(w, r)
+	})
 }
 
 // SecurityHeaders sets a conservative set of browser security headers. The embedded
@@ -455,6 +474,7 @@ func (u *UIHandler) renderPage(w http.ResponseWriter, r *http.Request, pageTempl
 	data["TemporalUI"] = u.temporalProxy != nil
 	data["TemporalUIPath"] = temporalui.PublicPath + "/"
 	data["Version"] = u.deps.Version
+	data["NewUI"] = u.newUI != nil
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := tmpl.ExecuteTemplate(w, "layout", data); err != nil {
@@ -473,7 +493,7 @@ func (u *UIHandler) HandleDashboard(w http.ResponseWriter, r *http.Request) {
 		agents, _ = u.DB.ListAgents(ctx, scope(r, auth.PermAgentsRead))
 		targets, _ = u.DB.ListTargets(ctx, scope(r, auth.PermTargetsRead))
 		jobs, _ = u.DB.ListJobs(ctx, scope(r, auth.PermJobsRead))
-		runs, _ = u.DB.ListRuns(ctx, 10, scope(r, auth.PermJobsRead))
+		runs, _ = u.DB.ListRuns(ctx, db.RunFilter{Limit: 10}, scope(r, auth.PermJobsRead))
 	}
 	// Targets whose PBS token holds more (or less) than Datastore.Backup
 	tokenWarnings := 0
@@ -575,52 +595,12 @@ func (u *UIHandler) HandleAgentDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now()
-	var jobs []*db.BackupJob
-	if all, err := u.DB.ListJobs(ctx, scope(r, auth.PermJobsRead)); err == nil {
-		for _, j := range all {
-			if j.AgentID == agent.ID {
-				jobs = append(jobs, j)
-			}
-		}
-	}
-	last, _ := u.DB.LatestRunByJob(ctx)
+	in := agenthealth.LoadInput(ctx, u.DB, agent, scope(r, auth.PermJobsRead), u.deps.Version, now)
+	alerts, jobs := agenthealth.Evaluate(in), in.Jobs
 	for _, j := range jobs {
-		j.LastRun = last[j.ID]
+		j.LastRun = in.LastRuns[j.ID]
 	}
-	runs, _ := u.DB.ListRunsByAgent(ctx, agent.ID, 20, scope(r, auth.PermJobsRead))
-	// VCS jobs are checked against their connection's provider and, with an agent
-	// credential profile, its URL
-	connectionURLs, connectionProviders := map[uuid.UUID]string{}, map[uuid.UUID]string{}
-	for _, j := range jobs {
-		if !j.IsVCS() || j.VCSConfig == nil {
-			continue
-		}
-		if _, seen := connectionProviders[j.VCSConfig.ConnectionID]; seen {
-			continue
-		}
-		if c, err := u.DB.GetConnectionByID(ctx, j.VCSConfig.ConnectionID, db.Unscoped); err == nil {
-			connectionURLs[c.ID], connectionProviders[c.ID] = c.BaseURL, c.Provider
-		}
-	}
-	// and Microsoft 365 jobs with a profile against their tenant's ids
-	tenants := map[uuid.UUID]*m365.Tenant{}
-	for _, j := range jobs {
-		if j.IsM365() && j.M365Config != nil && j.M365Config.Profile != "" && tenants[j.M365Config.TenantID] == nil {
-			if t, err := u.DB.GetTenantByID(ctx, j.M365Config.TenantID, db.Unscoped); err == nil {
-				tenants[t.ID] = t
-			}
-		}
-	}
-	// and remote jobs against their remote's backend and, with a profile, its identity
-	remotes := map[uuid.UUID]*remote.Remote{}
-	for _, j := range jobs {
-		if j.IsRemote() && j.RemoteConfig != nil && remotes[j.RemoteConfig.RemoteID] == nil {
-			if rem, err := u.DB.GetRemoteByID(ctx, j.RemoteConfig.RemoteID, db.Unscoped); err == nil {
-				remotes[rem.ID] = rem
-			}
-		}
-	}
-	alerts := agenthealth.Evaluate(agenthealth.Input{Agent: agent, Jobs: jobs, LastRuns: last, ConnectionURLs: connectionURLs, ConnectionProviders: connectionProviders, Tenants: tenants, Remotes: remotes, ServerVersion: u.deps.Version, Now: now})
+	runs, _ := u.DB.ListRuns(ctx, db.RunFilter{AgentID: &agent.ID, Limit: 20}, scope(r, auth.PermJobsRead))
 
 	behind, bok := agenthealth.VersionBehind(agent.Version, u.deps.Version)
 	u.renderPage(w, r, "agent_detail.html", map[string]interface{}{
@@ -787,7 +767,7 @@ func (u *UIHandler) HandleRuns(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var runs []*db.BackupRun
 	if u.DB != nil {
-		runs, _ = u.DB.ListRuns(ctx, 100, scope(r, auth.PermJobsRead))
+		runs, _ = u.DB.ListRuns(ctx, db.RunFilter{Limit: 100}, scope(r, auth.PermJobsRead))
 	}
 
 	u.renderPage(w, r, "runs.html", map[string]interface{}{

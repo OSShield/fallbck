@@ -46,13 +46,17 @@ func TestTokenCheckRealPBS(t *testing.T) {
 	t.Run("DatastoreBackup on the namespace is ok", func(t *testing.T) {
 		if res := expect(pbs.TokenOK); res.TokenID != token {
 			t.Errorf("token id %q", res.TokenID)
+		} else if res.Usage != nil {
+			t.Errorf("usage %+v: PBS answered a token limited to a namespace, update DatastoreUsage's comment", res.Usage)
 		}
 	})
 
 	t.Run("DatastoreBackup on the datastore is ok", func(t *testing.T) {
 		acl("/datastore/"+pbse2e.Datastore, "DatastoreBackup", false, user, token)
 		defer acl("/datastore/"+pbse2e.Datastore, "DatastoreBackup", true, user, token)
-		expect(pbs.TokenOK)
+		if res := expect(pbs.TokenOK); res.Usage == nil || res.Usage.Total <= 0 {
+			t.Errorf("usage %+v, want the datastore's size", res.Usage)
+		}
 	})
 
 	t.Run("Audit on / is excess", func(t *testing.T) {

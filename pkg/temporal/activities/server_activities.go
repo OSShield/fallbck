@@ -222,6 +222,7 @@ func (s *ServerActivities) PrepareBackupSession(ctx context.Context, jobID uuid.
 			RunID:      info.WorkflowExecution.RunID,
 			Status:     db.RunStatusRunning,
 			StartTime:  &now,
+			Trigger:    db.RunTriggerSchedule,
 		}
 		if err := s.DB.CreateRun(ctx, run); err != nil {
 			slog.Warn("Failed to create run record in database", "error", err)

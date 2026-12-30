@@ -1,5 +1,11 @@
 version: 2
 
+# The new UI is embedded in the server binary. npm --prefix: hooks have no shell
+before:
+  hooks:
+    - npm --prefix web/ui ci
+    - npm --prefix web/ui run build
+
 builds:
   - id: fallbck-server
     main: ./cmd/fallbck-server

@@ -39,5 +39,7 @@ fallbck-k8s-agent*.tgz
 
 bin/
 .bin/
+# Task checksums
+.task/
 # Docs build output
 /site/

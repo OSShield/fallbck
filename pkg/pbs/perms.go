@@ -34,6 +34,16 @@ type TokenCheck struct {
 	CheckedAt time.Time      `json:"checked_at"`
 	// Permissions is PBS's answer (path → privilege → propagates), kept for the UI
 	Permissions map[string]map[string]bool `json:"permissions,omitempty"`
+	// Usage is how full the datastore was at the check; nil when PBS didn't say, e.g.
+	// because the token only reaches a namespace
+	Usage *Usage `json:"usage,omitempty"`
+}
+
+// Usage is the size of a datastore in bytes
+type Usage struct {
+	Total int64 `json:"total"`
+	Used  int64 `json:"used"`
+	Avail int64 `json:"avail"`
 }
 
 // TokenFinding is one path where the token holds more than it should

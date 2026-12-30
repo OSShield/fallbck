@@ -7,6 +7,26 @@ go build ./... && go test ./...
 go test -tags sqlite ./pkg/temporal/embedded/ ./pkg/integration/   # boots a real Temporal in-process
 ```
 
+The new web UI in `web/ui` is a Svelte app that gets embedded in the server. You need Node 26 to build it. Without a build the server works fine, it just doesn't offer the new UI.
+
+```bash
+cd web/ui
+npm ci
+npm run build                                  # then build the server again
+FALLBCK_URL=http://localhost:8080 npm run dev  # or: hot reload against a running server
+npm run check && npm test
+```
+
+To build what we release, use [Task](https://taskfile.dev). Leave out a filter and you get everything it would match:
+
+```bash
+task build                                         # every binary for every platform, into bin/<os>/<arch>/
+task build BINARY=agent GOOS=windows GOARCH=amd64  # just the one
+task build-docker BINARY=server GOARCH=amd64       # the binary and its image, fallbck/server:<version>-amd64
+```
+
+`BINARY` is `server`, `agent`, `k8s-agent` or `ctl`. The images are Linux only, and an image for another architecture than your own needs QEMU/binfmt on the host. `task` on its own lists the rest.
+
 Some things are best tested against a real PBS instance - e.g. whether `proxmox-backup-client` restores what the agent encrypted, whether dedup and incremental reuse hold up. The `pbse2e` tests start a throwaway [ephemeral-pbs](https://github.com/osshield/ephemeral-pbs) container per package (needs Docker) and run the agent activity through the tunnel against it:
 
 ```bash
@@ -25,7 +45,7 @@ For a local stack to poke at, see [Try it locally](getting-started/quick-start.m
 
 - The UI is on <http://localhost:8080>, with no login. The PBS target `Demo Level1` is set up, and the agent `fallbck-dev` is enrolled. It has the PostgreSQL, MariaDB and MongoDB client tools, so database jobs work, for example against the dev Postgres (`postgres:5432`, `fallbck` / `fallbck`).
 - With the Docker socket mounted (see below), a second agent, `fallbck-dev-docker`, runs as root on it, the same as on a real Docker host. Docker host jobs go there.
-- After a code change, run `.devcontainer/fallbck.sh`. It rebuilds the binaries and restarts everything, which takes about 15 seconds. If the build fails, the running ones are left alone.
+- After a code change, run `.devcontainer/fallbck.sh`. It rebuilds the web UI and the binaries and restarts everything, which takes about 15 seconds. If the build fails, the running ones are left alone.
 - `.devcontainer/fallbck.sh logs` follows all the logs. `.devcontainer/fallbck.sh stop` stops everything.
 - PBS is forwarded on 8007 (`root` / `demo`), and the Temporal UI on 8233. If something on your machine already uses one of those ports, VS Code picks another and shows it under **Ports**.
 - The live DB tests have their own database, so `go test ./...` runs them without touching your dev data.
